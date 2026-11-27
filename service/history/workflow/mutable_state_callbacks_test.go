@@ -22,6 +22,7 @@ import (
 	"go.temporal.io/server/common/dynamicconfig"
 	"go.temporal.io/server/common/log"
 	test "go.temporal.io/server/common/testing"
+	"go.temporal.io/server/service/history/historybuilder"
 	"go.temporal.io/server/service/history/hsm/callbacks"
 	historyi "go.temporal.io/server/service/history/interfaces"
 	"go.temporal.io/server/service/history/tests"
@@ -66,6 +67,219 @@ func (s *mutableStateSuite) chasmWorkflowComponent(ms *MutableStateImpl) *chasmw
 	wf, _, err := ms.ChasmWorkflowComponentReadOnly(context.Background())
 	s.Require().NoError(err)
 	return wf
+}
+
+func (s *mutableStateSuite) TestUpdatePendingEventIDsMaintainsExistingCHASMStateAcrossGateChanges() {
+	ms := s.enableChasmCallbacks(10)
+
+	_, err := ms.AddWorkflowExecutionStartedEvent(
+		&commonpb.WorkflowExecution{WorkflowId: tests.WorkflowID, RunId: tests.RunID},
+		&historyservice.StartWorkflowExecutionRequest{
+			StartRequest: &workflowservice.StartWorkflowExecutionRequest{
+				RequestId:           "start-request-id",
+				CompletionCallbacks: testCompletionCallbacks(1),
+			},
+		},
+	)
+	s.Require().NoError(err)
+
+	wf, chasmCtx, err := ms.ChasmWorkflowComponent(context.Background())
+	s.Require().NoError(err)
+
+	const (
+		signalRequestID   = "signal-request-id"
+		callbackRequestID = "callback-request-id"
+	)
+	s.Require().NoError(wf.AddIncomingSignalEvent(chasmCtx, signalRequestID, common.BufferedEventID))
+	s.Require().NoError(wf.AddUpdateCompletionCallbacks(
+		chasmCtx,
+		timestamppb.Now(), chasmworkflow.UpdateCallbackAttachment{EventReference: chasmworkflow.CallbackAttachmentEventReference{
+			EventType: enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_OPTIONS_UPDATED,
+			EventID:   common.BufferedEventID,
+		}, UpdateID: "update-id", RequestID: callbackRequestID, Callbacks: testCompletionCallbacks(1)}))
+
+	// Update callback references are finalized independently of the signal-backlink preview.
+	s.mockConfig.EnableCHASMSignalBacklinks = dynamicconfig.GetBoolPropertyFnFilteredByNamespace(false)
+	s.Require().NoError(ms.updatePendingEventIDs(nil, map[historybuilder.RequestEventKey]int64{
+		{RequestID: signalRequestID}: 11,
+	}, map[historybuilder.UpdateCallbackRequestKey]int64{
+		{UpdateID: "update-id", RequestID: callbackRequestID, EventType: enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_OPTIONS_UPDATED}: 12,
+	}))
+	s.Equal(common.BufferedEventID, wf.IncomingSignals[signalRequestID].Get(chasmCtx).GetEventId())
+	callbackReference, found := wf.CallbackAttachmentEventReference(chasmCtx, "update-id", callbackRequestID)
+	s.True(found)
+	s.Equal(int64(12), callbackReference.EventID)
+
+	const (
+		secondSignalRequestID   = "second-signal-request-id"
+		secondCallbackRequestID = "second-callback-request-id"
+	)
+	s.Require().NoError(wf.AddIncomingSignalEvent(chasmCtx, secondSignalRequestID, common.BufferedEventID))
+	s.Require().NoError(wf.AddUpdateCompletionCallbacks(
+		chasmCtx,
+		timestamppb.Now(), chasmworkflow.UpdateCallbackAttachment{EventReference: chasmworkflow.CallbackAttachmentEventReference{
+			EventType: enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_OPTIONS_UPDATED,
+			EventID:   common.BufferedEventID,
+		}, UpdateID: "update-id", RequestID: secondCallbackRequestID, Callbacks: testCompletionCallbacks(1)}))
+
+	// Disabling Update callbacks stops new callback attachment but does not leave an existing
+	// buffered reference inconsistent with its history event.
+	s.mockConfig.EnableCHASMSignalBacklinks = dynamicconfig.GetBoolPropertyFnFilteredByNamespace(true)
+	s.mockConfig.EnableWorkflowUpdateCallbacks = dynamicconfig.GetBoolPropertyFnFilteredByNamespace(false)
+	s.Require().NoError(ms.updatePendingEventIDs(nil, map[historybuilder.RequestEventKey]int64{
+		{RequestID: secondSignalRequestID}: 21,
+	}, map[historybuilder.UpdateCallbackRequestKey]int64{
+		{UpdateID: "update-id", RequestID: secondCallbackRequestID, EventType: enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_OPTIONS_UPDATED}: 22,
+	}))
+	s.Equal(int64(21), wf.IncomingSignals[secondSignalRequestID].Get(chasmCtx).GetEventId())
+	callbackReference, found = wf.CallbackAttachmentEventReference(chasmCtx, "update-id", secondCallbackRequestID)
+	s.True(found)
+	s.Equal(int64(22), callbackReference.EventID)
+}
+
+func (s *mutableStateSuite) TestApplyUpdateRequestIDAndCallbacksDoesNotInventAttachmentReference() {
+	ms := s.enableChasmCallbacks(10)
+	_, err := ms.AddWorkflowExecutionStartedEvent(
+		&commonpb.WorkflowExecution{WorkflowId: tests.WorkflowID, RunId: tests.RunID},
+		&historyservice.StartWorkflowExecutionRequest{
+			StartRequest: &workflowservice.StartWorkflowExecutionRequest{
+				RequestId:           "start-request-id",
+				CompletionCallbacks: testCompletionCallbacks(1),
+			},
+		},
+	)
+	s.Require().NoError(err)
+
+	wf, chasmCtx, err := ms.ChasmWorkflowComponent(context.Background())
+	s.Require().NoError(err)
+	const (
+		updateID  = "update-id"
+		requestID = "request-id"
+	)
+	completionCallbacks := testCompletionCallbacks(1)
+	s.Require().NoError(wf.AddUpdateCompletionCallbacks(
+		chasmCtx,
+		timestamppb.Now(), chasmworkflow.UpdateCallbackAttachment{EventReference: chasmworkflow.CallbackAttachmentEventReference{
+			EventType: enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ADMITTED,
+			EventID:   11,
+		}, UpdateID: updateID, RequestID: requestID, Callbacks: completionCallbacks}))
+	// Simulate pre-reference callback state whose legacy attachment entry is unavailable.
+	wf.Updates[updateID].Get(chasmCtx).CallbackAttachmentEventReferences = nil
+
+	s.Require().NoError(ms.applyUpdateRequestIDAndCallbacks(
+		&historypb.HistoryEvent{
+			EventId:   12,
+			EventType: enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED,
+			EventTime: timestamppb.Now(),
+		},
+		updateID,
+		requestID,
+		completionCallbacks,
+	))
+
+	_, legacyReferenceFound := ms.executionState.RequestIds[requestID]
+	s.False(legacyReferenceFound)
+	_, chasmReferenceFound := wf.CallbackAttachmentEventReference(chasmCtx, updateID, requestID)
+	s.False(chasmReferenceFound)
+}
+
+func (s *mutableStateSuite) TestApplyUpdateRequestIDAndCallbacksPreservesOlderLegacyAttachment() {
+	ms := s.enableChasmCallbacks(10)
+	wf, chasmCtx, err := ms.ChasmWorkflowComponent(s.T().Context())
+	s.Require().NoError(err)
+
+	const updateID, requestID = "update-id", "request-id"
+	event := &historypb.HistoryEvent{
+		EventId:   11,
+		EventType: enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED,
+		EventTime: timestamppb.Now(),
+	}
+	completionCallbacks := testCompletionCallbacks(1)
+	s.Require().NoError(ms.applyUpdateRequestIDAndCallbacks(event, updateID, requestID, completionCallbacks))
+
+	// Simulate an older server that stored the callback in CHASM and its reference in legacy state.
+	updateComponent := wf.Updates[updateID].Get(chasmCtx)
+	updateComponent.CallbackAttachmentEventReferences = nil
+
+	s.Require().NoError(ms.applyUpdateRequestIDAndCallbacks(event, updateID, requestID, completionCallbacks))
+
+	s.Len(updateComponent.Callbacks, 1)
+	_, found := wf.CallbackAttachmentEventReference(chasmCtx, updateID, requestID)
+	s.False(found)
+	legacy := ms.executionState.RequestIds[requestID]
+	s.Equal(event.GetEventId(), legacy.GetEventId())
+	s.Equal(event.GetEventType(), legacy.GetEventType())
+}
+
+func (s *mutableStateSuite) TestFlushBufferedCallbackReferencesWithSharedRequestID() {
+	ms := s.enableChasmCallbacks(10)
+	const requestID = "shared-request-id"
+	addAttachment := func(updateID string) *historypb.HistoryEvent {
+		event := ms.hBuilder.AddWorkflowExecutionOptionsUpdatedEvent(nil, false, "", nil, nil, "", nil, nil, false,
+			[]*historypb.WorkflowExecutionOptionsUpdatedEventAttributes_WorkflowUpdateOptionsUpdate{{
+				UpdateId:                    updateID,
+				AttachedRequestId:           requestID,
+				AttachedCompletionCallbacks: testCompletionCallbacks(1),
+			}},
+		)
+		s.Require().Equal(common.BufferedEventID, event.GetEventId())
+		s.Require().NoError(ms.ApplyWorkflowExecutionOptionsUpdatedEvent(event))
+		return event
+	}
+	first := addAttachment("update-1")
+	duplicate := addAttachment("update-1")
+	second := addAttachment("update-2")
+	signal := ms.hBuilder.AddWorkflowExecutionSignaledEvent("signal", nil, "", nil, nil, requestID, nil)
+
+	// Reload the persisted buffer and legacy request-ID mirror before assigning durable IDs.
+	nextEventID := ms.GetNextEventID()
+	mutation, err := ms.hBuilder.Finish(false)
+	s.Require().NoError(err)
+	ms.hBuilder = historybuilder.New(ms.timeSource, nil, ms.GetCurrentVersion(), nextEventID, mutation.MemBufferBatch, ms.metricsHandler, ms.config.MaximumEventBatchSizeInBytes)
+	ms.executionState = common.CloneProto(ms.executionState)
+
+	s.Require().NoError(ms.updatePendingEventIDs(ms.hBuilder.FlushBufferToCurrentBatch()))
+	s.Require().NoError(ms.updatePendingEventIDs(ms.hBuilder.FlushBufferToCurrentBatch()))
+	legacy := ms.executionState.RequestIds[requestID]
+	s.Equal(first.GetEventId(), legacy.GetEventId())
+	s.Equal(first.GetEventType(), legacy.GetEventType())
+
+	wf, ctx, err := ms.ChasmWorkflowComponentReadOnly(context.Background())
+	s.Require().NoError(err)
+	for updateID, event := range map[string]*historypb.HistoryEvent{"update-1": first, "update-2": second} {
+		s.Positive(event.GetEventId())
+		reference, found := wf.CallbackAttachmentEventReference(ctx, updateID, requestID)
+		s.True(found)
+		s.Equal(chasmworkflow.CallbackAttachmentEventReference{EventType: event.GetEventType(), EventID: event.GetEventId()}, reference)
+		s.NotEqual(duplicate.GetEventId(), reference.EventID)
+		s.NotEqual(signal.GetEventId(), reference.EventID)
+	}
+}
+
+func (s *mutableStateSuite) TestFlushBufferedAdmittedCallbackReferenceReplacesFrameworkPlaceholder() {
+	ms := s.enableChasmCallbacks(10)
+	const updateID, requestID = "admitted-update", "admitted-request"
+	ms.AttachChasmRequestID(requestID)
+	s.Require().NotNil(ms.executionState.RequestIds[requestID].GetAttachTime())
+	event, err := ms.AddWorkflowExecutionUpdateAdmittedEvent(&updatepb.Request{
+		Meta:                &updatepb.Meta{UpdateId: updateID},
+		RequestId:           requestID,
+		CompletionCallbacks: testCompletionCallbacks(1),
+	}, enumspb.UPDATE_ADMITTED_EVENT_ORIGIN_REAPPLY)
+	s.Require().NoError(err)
+	s.Require().Equal(common.BufferedEventID, event.GetEventId())
+	s.Require().NoError(ms.updatePendingEventIDs(ms.hBuilder.FlushBufferToCurrentBatch()))
+	s.Require().Positive(event.GetEventId())
+
+	wf, ctx, err := ms.ChasmWorkflowComponentReadOnly(context.Background())
+	s.Require().NoError(err)
+	ref, found := wf.CallbackAttachmentEventReference(ctx, updateID, requestID)
+	s.True(found)
+	s.Equal(chasmworkflow.CallbackAttachmentEventReference{EventType: event.GetEventType(), EventID: event.GetEventId()}, ref)
+	legacy := ms.executionState.RequestIds[requestID]
+	s.Nil(legacy.GetAttachTime())
+	s.Equal(event.GetEventType(), legacy.GetEventType())
+	s.Equal(event.GetEventId(), legacy.GetEventId())
 }
 
 func (s *mutableStateSuite) TestChasmCompletionCallbacks_ValidateCallbackAddition() {

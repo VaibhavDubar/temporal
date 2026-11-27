@@ -32,7 +32,7 @@ func addTestUpdateCompletionCallbacks(
 	requestID string,
 	completionCallbacks []*commonpb.Callback,
 ) error {
-	return wf.AddUpdateCompletionCallbacksWithAttachmentEventReference(
+	return wf.AddUpdateCompletionCallbacks(
 		ctx,
 		timestamppb.Now(),
 		UpdateCallbackAttachment{
@@ -47,7 +47,7 @@ func addTestUpdateCompletionCallbacks(
 	)
 }
 
-func TestAddUpdateCompletionCallbacksWithAttachmentEventReference(t *testing.T) {
+func TestAddUpdateCompletionCallbacks(t *testing.T) {
 	t.Parallel()
 
 	t.Run("AttachesAndStoresReference", func(t *testing.T) {
@@ -58,7 +58,7 @@ func TestAddUpdateCompletionCallbacksWithAttachmentEventReference(t *testing.T) 
 			EventID:   11,
 		}
 
-		require.NoError(t, wf.AddUpdateCompletionCallbacksWithAttachmentEventReference(
+		require.NoError(t, wf.AddUpdateCompletionCallbacks(
 			ctx,
 			timestamppb.Now(),
 			UpdateCallbackAttachment{
@@ -84,7 +84,7 @@ func TestAddUpdateCompletionCallbacksWithAttachmentEventReference(t *testing.T) 
 			EventID:   11,
 		}
 
-		require.NoError(t, wf.AddUpdateCompletionCallbacksWithAttachmentEventReference(
+		require.NoError(t, wf.AddUpdateCompletionCallbacks(
 			ctx,
 			timestamppb.Now(),
 			UpdateCallbackAttachment{
@@ -94,7 +94,7 @@ func TestAddUpdateCompletionCallbacksWithAttachmentEventReference(t *testing.T) 
 				EventReference: originalReference,
 			},
 		))
-		require.NoError(t, wf.AddUpdateCompletionCallbacksWithAttachmentEventReference(
+		require.NoError(t, wf.AddUpdateCompletionCallbacks(
 			ctx,
 			timestamppb.Now(),
 			UpdateCallbackAttachment{
@@ -126,7 +126,7 @@ func TestAddUpdateCompletionCallbacksWithAttachmentEventReference(t *testing.T) 
 			EventID:   11,
 		}
 
-		require.NoError(t, wf.AddUpdateCompletionCallbacksWithAttachmentEventReference(
+		require.NoError(t, wf.AddUpdateCompletionCallbacks(
 			ctx,
 			timestamppb.Now(),
 			UpdateCallbackAttachment{
@@ -136,7 +136,7 @@ func TestAddUpdateCompletionCallbacksWithAttachmentEventReference(t *testing.T) 
 				EventReference: otherReference,
 			},
 		))
-		require.NoError(t, wf.AddUpdateCompletionCallbacksWithAttachmentEventReference(
+		require.NoError(t, wf.AddUpdateCompletionCallbacks(
 			ctx,
 			timestamppb.Now(),
 			UpdateCallbackAttachment{
@@ -157,11 +157,11 @@ func TestAddUpdateCompletionCallbacksWithAttachmentEventReference(t *testing.T) 
 		ctx := newTestCHASMContext(t)
 		wf := newTestWorkflow()
 		completionCallbacks := nexusCallbacks("http://callback")
-		require.NoError(t, wf.AddUpdateCompletionCallbacks(
+		require.NoError(t, wf.addUpdateCompletionCallbacks(
 			ctx, timestamppb.Now(), "update-id", "request-id", completionCallbacks,
 		))
 
-		require.NoError(t, wf.AddUpdateCompletionCallbacksWithAttachmentEventReference(
+		require.NoError(t, wf.AddUpdateCompletionCallbacks(
 			ctx,
 			timestamppb.Now(),
 			UpdateCallbackAttachment{
