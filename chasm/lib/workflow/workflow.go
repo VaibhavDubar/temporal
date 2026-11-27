@@ -166,6 +166,25 @@ func (w *Workflow) CallbackAttachmentEventReference(
 	}, true
 }
 
+// hasUpdateCallbackAttachment reports whether this Update owns the attachment, including
+// callbacks written before CHASM stored attachment event references.
+func (w *Workflow) hasUpdateCallbackAttachment(ctx chasm.Context, updateID, requestID string) bool {
+	if updateField, ok := w.Updates[updateID]; ok {
+		update := readWorkflowUpdate(ctx, updateField)
+		_, hasReference := update.CallbackAttachmentEventReferences[requestID]
+		return hasReference || callback.HasCallbacksForRequestInMap(update.Callbacks, requestID)
+	}
+	return false
+}
+
+// UpdateCallbackAttachment describes completion callbacks being attached to a Workflow Update.
+type UpdateCallbackAttachment struct {
+	UpdateID       string
+	RequestID      string
+	Callbacks      []*commonpb.Callback
+	EventReference CallbackAttachmentEventReference
+}
+
 func (u *WorkflowUpdate) setCallbackAttachmentEventReference(
 	requestID string,
 	reference CallbackAttachmentEventReference,
@@ -351,6 +370,33 @@ func (w *Workflow) AddUpdateCompletionCallbacks(
 		update:   w.Updates[updateID].Get(ctx),
 	}
 	return callback.Attach(ctx, wfUpdateHost, requestID, eventTime, completionCallbacks, callback.WithReusedRequestID())
+}
+
+// AddUpdateCompletionCallbacksWithAttachmentEventReference attaches completion callbacks to the
+// given Workflow Update and records the history event that attached them. A repeated request is
+// a no-op even if the callbacks were attached before event references were stored.
+//
+// NOTE: Aggregate limits are NOT checked here. See [Workflow.ValidateCallbackAddition].
+func (w *Workflow) AddUpdateCompletionCallbacksWithAttachmentEventReference(
+	ctx chasm.MutableContext,
+	eventTime *timestamppb.Timestamp,
+	attachment UpdateCallbackAttachment,
+) error {
+	updateID := attachment.UpdateID
+	requestID := attachment.RequestID
+	if requestID != "" && w.hasUpdateCallbackAttachment(ctx, updateID, requestID) {
+		return nil
+	}
+	if len(attachment.Callbacks) == 0 {
+		return nil
+	}
+	if err := w.AddUpdateCompletionCallbacks(ctx, eventTime, updateID, requestID, attachment.Callbacks); err != nil {
+		return err
+	}
+	if requestID != "" {
+		w.Updates[updateID].Get(ctx).setCallbackAttachmentEventReference(requestID, attachment.EventReference)
+	}
+	return nil
 }
 
 // addAndApplyHistoryEvent adds a history event to the workflow and applies the corresponding event definition,
