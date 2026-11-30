@@ -94,7 +94,7 @@ func (s *pollIntervalSuite) TestTheLastPollWins() {
 }
 
 // TestPollIntervalEnvVar is not part of the suite because t.Setenv forbids parallel tests.
-func TestPollIntervalEnvVar(t *testing.T) {
+func TestPollIntervalEnvVar(t *testing.T) { //nolint:parallelsuitelint // t.Setenv forbids parallel tests
 	t.Setenv("AWAIT_POLL_INTERVAL", "30ms")
 	synctest.Test(t, func(t *testing.T) {
 		var times []time.Time

@@ -64,7 +64,7 @@ func Poll(interval time.Duration) Option {
 
 func checkPollInterval(interval time.Duration) time.Duration {
 	if interval < 0 {
-		panic(fmt.Sprintf("await: negative poll interval %v", interval))
+		panic(fmt.Sprintf("await: negative poll interval %v", interval)) //nolint:forbidigo // a negative interval is a programming error
 	}
 	return interval
 }
