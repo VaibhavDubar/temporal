@@ -6,9 +6,13 @@ import (
 	"time"
 )
 
-const attemptTimeoutEnvVar = "TEMPORAL_AWAIT_ATTEMPT_TIMEOUT"
+const (
+	attemptTimeoutEnvVar = "TEMPORAL_AWAIT_ATTEMPT_TIMEOUT"
+	pollIntervalEnvVar   = "TEMPORAL_AWAIT_POLL_INTERVAL"
+)
 
-// defaultPollInterval is used when a call omits the poll interval or passes a non-positive one.
+// defaultPollInterval is used when a call omits the poll interval or passes a
+// non-positive one. The pollIntervalEnvVar environment variable overrides it.
 const defaultPollInterval = 100 * time.Millisecond
 
 type config struct {
@@ -29,7 +33,7 @@ func legacyConfig(timeout, pollInterval time.Duration, timeoutMsg string) config
 	cfg.totalTimeout = timeout
 	cfg.pollInterval = pollInterval
 	if cfg.pollInterval <= 0 {
-		cfg.pollInterval = defaultPollInterval
+		cfg.pollInterval = envDuration(pollIntervalEnvVar, defaultPollInterval)
 	}
 	cfg.timeoutMsg = timeoutMsg
 	return cfg

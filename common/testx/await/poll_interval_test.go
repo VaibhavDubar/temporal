@@ -3,8 +3,10 @@ package await_test
 import (
 	"context"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	"github.com/stretchr/testify/require"
 	"go.temporal.io/testx/await"
 	"go.temporal.io/testx/parallelsuite"
 )
@@ -84,4 +86,36 @@ func (s *pollIntervalSuite) TestAtMostOneIntervalIsAccepted() {
 	})
 	s.True(tb.Failed())
 	s.Contains(tb.fatals(), "expected at most one poll interval, got 2")
+}
+
+// TestPollIntervalEnvVar is not part of the suite because t.Setenv forbids parallel tests.
+func TestPollIntervalEnvVar(t *testing.T) {
+	t.Setenv("TEMPORAL_AWAIT_POLL_INTERVAL", "30ms")
+	synctest.Test(t, func(t *testing.T) {
+		var times []time.Time
+		tb := newRecordingTB()
+		tb.run(func() {
+			await.RequireTrue(tb, func() bool {
+				times = append(times, time.Now())
+				return len(times) == 3
+			}, time.Minute)
+		})
+		require.False(t, tb.Failed())
+		require.Equal(t, 30*time.Millisecond, times[1].Sub(times[0]))
+		require.Equal(t, 30*time.Millisecond, times[2].Sub(times[1]))
+	})
+	t.Run("explicit interval wins", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			var times []time.Time
+			tb := newRecordingTB()
+			tb.run(func() {
+				await.RequireTrue(tb, func() bool {
+					times = append(times, time.Now())
+					return len(times) == 2
+				}, time.Minute, 70*time.Millisecond)
+			})
+			require.False(t, tb.Failed())
+			require.Equal(t, 70*time.Millisecond, times[1].Sub(times[0]))
+		})
+	})
 }
