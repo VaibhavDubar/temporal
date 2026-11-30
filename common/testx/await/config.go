@@ -2,7 +2,6 @@ package await
 
 import (
 	"os"
-	"testing"
 	"time"
 )
 
@@ -48,16 +47,25 @@ func envDuration(name string, fallback time.Duration) time.Duration {
 	return fallback
 }
 
-// pollIntervalArg returns the single optional poll interval, or zero for the default.
-func pollIntervalArg(tb testing.TB, intervals []time.Duration) time.Duration {
-	tb.Helper()
-	switch len(intervals) {
-	case 0:
-		return 0
-	case 1:
-		return intervals[0]
-	default:
-		tb.Fatalf("await: expected at most one poll interval, got %d", len(intervals))
-		return 0
+// Option customizes how [Require] and [RequireTrue] poll.
+type Option func(*config)
+
+// Poll sets how long to wait between attempts. A non-positive interval selects
+// the default.
+func Poll(interval time.Duration) Option {
+	return func(c *config) {
+		if interval > 0 {
+			c.pollInterval = interval
+		}
 	}
+}
+
+// with returns the config with opts applied.
+func (c config) with(opts []Option) config {
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&c)
+		}
+	}
+	return c
 }

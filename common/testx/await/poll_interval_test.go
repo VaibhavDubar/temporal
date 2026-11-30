@@ -60,7 +60,7 @@ func (s *pollIntervalSuite) TestRequireUsesAnExplicitInterval() {
 			if !attempt() {
 				t.Fail()
 			}
-		}, time.Minute, 250*time.Millisecond)
+		}, time.Minute, await.Poll(250*time.Millisecond))
 	})
 	s.Equal([]time.Duration{250 * time.Millisecond, 250 * time.Millisecond}, gaps)
 }
@@ -79,13 +79,18 @@ func (s *pollIntervalSuite) TestANonPositiveIntervalSelectsTheDefault() {
 	s.Equal([]time.Duration{defaultPollInterval, defaultPollInterval}, gaps)
 }
 
-func (s *pollIntervalSuite) TestAtMostOneIntervalIsAccepted() {
-	tb := newRecordingTB()
-	tb.run(func() {
-		await.RequireTrue(tb, func() bool { return true }, time.Second, time.Millisecond, time.Millisecond)
+func (s *pollIntervalSuite) TestANonPositivePollSelectsTheDefault() {
+	gaps := s.pollGaps(func(ctx context.Context, tb *recordingTB, attempt func() bool) {
+		await.RequireTrue(tb, attempt, time.Minute, await.Poll(0))
 	})
-	s.True(tb.Failed())
-	s.Contains(tb.fatals(), "expected at most one poll interval, got 2")
+	s.Equal([]time.Duration{defaultPollInterval, defaultPollInterval}, gaps)
+}
+
+func (s *pollIntervalSuite) TestTheLastPollWins() {
+	gaps := s.pollGaps(func(ctx context.Context, tb *recordingTB, attempt func() bool) {
+		await.RequireTrue(tb, attempt, time.Minute, await.Poll(time.Second), nil, await.Poll(40*time.Millisecond))
+	})
+	s.Equal([]time.Duration{40 * time.Millisecond, 40 * time.Millisecond}, gaps)
 }
 
 // TestPollIntervalEnvVar is not part of the suite because t.Setenv forbids parallel tests.
@@ -112,7 +117,7 @@ func TestPollIntervalEnvVar(t *testing.T) {
 				await.RequireTrue(tb, func() bool {
 					times = append(times, time.Now())
 					return len(times) == 2
-				}, time.Minute, 70*time.Millisecond)
+				}, time.Minute, await.Poll(70*time.Millisecond))
 			})
 			require.False(t, tb.Failed())
 			require.Equal(t, 70*time.Millisecond, times[1].Sub(times[0]))

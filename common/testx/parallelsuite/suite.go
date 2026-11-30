@@ -161,12 +161,12 @@ func (s *Suite[T]) Synctest(fn func(T)) {
 }
 
 // Await calls fn repeatedly until all assertions pass or timeout is reached.
-// The poll interval is optional; the default is used when it is omitted.
-func (s *Suite[T]) Await(fn func(T), timeout time.Duration, interval ...time.Duration) {
+// Pass [await.Poll] to change the poll interval.
+func (s *Suite[T]) Await(fn func(T), timeout time.Duration, opts ...await.Option) {
 	t := s.T()
 	await.Require(s.Context(), t, func(at *await.T) {
 		fn(s.copySuite(t, false, at, at.Context()).(T))
-	}, timeout, interval...)
+	}, timeout, opts...)
 }
 
 // Awaitf is like [Await] but includes a format string appended to the failure message.
@@ -181,10 +181,10 @@ func (s *Suite[T]) Awaitf(fn func(T), timeout, interval time.Duration, msg strin
 // AwaitTrue calls fn repeatedly until it returns true or timeout is reached.
 //
 // Use it for simple local predicates only. Do not use assertions or side effects; use [Await] instead.
-// The poll interval is optional; the default is used when it is omitted.
-func (s *Suite[T]) AwaitTrue(fn func() bool, timeout time.Duration, interval ...time.Duration) {
+// Pass [await.Poll] to change the poll interval.
+func (s *Suite[T]) AwaitTrue(fn func() bool, timeout time.Duration, opts ...await.Option) {
 	t := s.T()
-	await.RequireTrue(t, fn, timeout, interval...)
+	await.RequireTrue(t, fn, timeout, opts...)
 }
 
 // AwaitTruef is like [AwaitTrue] but includes a format string appended to the failure message.

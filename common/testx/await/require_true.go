@@ -16,14 +16,14 @@ const requireTrueMisuseHint = "do not use test assertions inside the predicate -
 // Use [RequireTrue] for simple local predicates only. Do not use assertions or
 // side effects in the predicate - use [Require] for these.
 //
-// The poll interval is optional; the default is used when it is omitted.
-func RequireTrue(tb testing.TB, condition func() bool, timeout time.Duration, pollInterval ...time.Duration) {
+// Pass [Poll] to change the poll interval.
+func RequireTrue(tb testing.TB, condition func() bool, timeout time.Duration, opts ...Option) {
 	tb.Helper()
 	run(testcontext.For(tb), tb, func(t *T) {
 		if !condition() {
 			t.Fail()
 		}
-	}, legacyConfig(timeout, pollIntervalArg(tb, pollInterval), ""), "RequireTrue", requireTrueMisuseHint, false)
+	}, legacyConfig(timeout, 0, "").with(opts), "RequireTrue", requireTrueMisuseHint, false)
 }
 
 // RequireTruef is like [RequireTrue] but accepts a format string that is included
