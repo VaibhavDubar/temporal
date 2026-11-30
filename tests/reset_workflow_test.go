@@ -32,6 +32,7 @@ import (
 	"go.temporal.io/server/common/payloads"
 	"go.temporal.io/server/common/persistence"
 	"go.temporal.io/server/common/persistence/versionhistory"
+	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/common/testing/protoutils"
 	"go.temporal.io/server/common/testing/taskpoller"
@@ -1186,7 +1187,7 @@ func (s *ResetWorkflowTestSuite) TestResetWorkflowByRunID_CurrentExecutionMissin
 			Query:     fmt.Sprintf("WorkflowId = \"%s\" AND ExecutionStatus != \"Running\"", run.GetID()),
 		})
 		return err == nil && resp.GetCount() >= 3
-	}, 30*time.Second)
+	}, 30*time.Second, await.Poll(time.Second))
 
 	// Delete the current run (C). This clears the current_executions record while run A and run B
 	// survive — the "no current execution, older run exists" condition.

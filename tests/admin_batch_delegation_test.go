@@ -15,6 +15,7 @@ import (
 	sdkclient "go.temporal.io/sdk/client"
 	"go.temporal.io/server/common/dynamicconfig"
 	"go.temporal.io/server/common/primitives"
+	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/service/worker/batcher"
 	"go.temporal.io/server/tests/testcore"
@@ -150,7 +151,7 @@ func (s *AdminBatchDelegationTestSuite) TestTdbgBatchTerminate_RunsInSystemNames
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED, resp.GetWorkflowExecutionInfo().GetStatus())
 		s.Equal(primitives.PerNSWorkerTaskQueue, resp.GetExecutionConfig().GetTaskQueue().GetName())
-	}, 60*time.Second)
+	}, 60*time.Second, await.Poll(time.Second))
 
 	_, err := env.FrontendClient().DescribeWorkflowExecution(s.Context(), &workflowservice.DescribeWorkflowExecutionRequest{
 		Namespace: ns,
@@ -231,7 +232,7 @@ func (s *AdminBatchDelegationTestSuite) TestTdbgBatchDelete_RunsInSystemNamespac
 		})
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED, resp.GetWorkflowExecutionInfo().GetStatus())
-	}, 60*time.Second)
+	}, 60*time.Second, await.Poll(time.Second))
 
 	for _, execution := range executions {
 		s.Await(func(s *AdminBatchDelegationTestSuite) {
@@ -318,7 +319,7 @@ func (s *AdminBatchDelegationTestSuite) TestTdbgBatchDeleteActivities_RunsInSyst
 		})
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED, resp.GetWorkflowExecutionInfo().GetStatus())
-	}, 60*time.Second)
+	}, 60*time.Second, await.Poll(time.Second))
 
 	for _, activity := range activities {
 		env.eventuallyDeleted(s.Context(), s.T(), activity.activityID, activity.runID)

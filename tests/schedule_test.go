@@ -2001,7 +2001,7 @@ func (s *ScheduleSuite) TestBasics(chasmEnabled bool) {
 		})
 		s.NoError(err)
 		s.Empty(listResp.Schedules)
-	}, 10*time.Second)
+	}, 10*time.Second, await.Poll(1*time.Second))
 }
 
 func (s *ScheduleSuite) TestInput(chasmEnabled bool) {
@@ -3215,7 +3215,7 @@ func (s *ScheduleSuite) TestListSchedulesFilterAndEntryFields(chasmEnabled bool)
 			ids = append(ids, e.ScheduleId)
 		}
 		s.Contains(ids, sid)
-	}, 15*time.Second)
+	}, 15*time.Second, await.Poll(1*time.Second))
 
 	// Filter for paused=false should not include this schedule.
 	s.Await(func(s *ScheduleSuite) {
@@ -3228,7 +3228,7 @@ func (s *ScheduleSuite) TestListSchedulesFilterAndEntryFields(chasmEnabled bool)
 		for _, e := range listResp.Schedules {
 			s.NotEqual(sid, e.ScheduleId)
 		}
-	}, 15*time.Second)
+	}, 15*time.Second, await.Poll(1*time.Second))
 }
 
 func (s *ScheduleSuite) TestListSchedulesFilterByScheduleId(chasmEnabled bool) {
@@ -3359,7 +3359,7 @@ func (s *ScheduleSuite) TestListSchedulesFilterByScheduleId(chasmEnabled bool) {
 				for _, want := range tc.wantIDs {
 					require.Contains(c, ids, want)
 				}
-			}, 15*time.Second)
+			}, 15*time.Second, await.Poll(1*time.Second))
 		})
 	}
 }
@@ -5181,7 +5181,7 @@ func getScheduleEntryFromVisibility(t *testing.T, env testcore.Env, sid string, 
 			}
 		}
 		require.FailNow(at, "schedule has not appeared in visibility")
-	}, 15*time.Second)
+	}, 15*time.Second, await.Poll(1*time.Second))
 	return slEntry
 }
 

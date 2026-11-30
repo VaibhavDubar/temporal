@@ -1380,7 +1380,7 @@ func (s *ChasmSuite) TestNamespaceDelete_WithChasmExecutions() {
 		}
 		require.NoError(t, err)
 		require.Empty(t, resp.Executions)
-	}, 20*time.Second*debug.TimeoutMultiplier)
+	}, 20*time.Second*debug.TimeoutMultiplier, await.Poll(time.Second))
 }
 
 // TestArchetypeRetention verifies that a retention registered via chasm.WithRetention overrides the
