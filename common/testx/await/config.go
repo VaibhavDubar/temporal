@@ -1,6 +1,7 @@
 package await
 
 import (
+	"fmt"
 	"os"
 	"time"
 )
@@ -10,8 +11,8 @@ const (
 	pollIntervalEnvVar   = "AWAIT_POLL_INTERVAL"
 )
 
-// defaultPollInterval is used when a call omits the poll interval or passes a
-// non-positive one. The pollIntervalEnvVar environment variable overrides it.
+// defaultPollInterval is used when a call omits the poll interval or passes
+// zero. The pollIntervalEnvVar environment variable overrides it.
 const defaultPollInterval = 100 * time.Millisecond
 
 type config struct {
@@ -30,8 +31,8 @@ func newConfig() config {
 func legacyConfig(timeout, pollInterval time.Duration, timeoutMsg string) config {
 	cfg := newConfig()
 	cfg.totalTimeout = timeout
-	cfg.pollInterval = pollInterval
-	if cfg.pollInterval <= 0 {
+	cfg.pollInterval = checkPollInterval(pollInterval)
+	if cfg.pollInterval == 0 {
 		cfg.pollInterval = envDuration(pollIntervalEnvVar, defaultPollInterval)
 	}
 	cfg.timeoutMsg = timeoutMsg
@@ -50,14 +51,22 @@ func envDuration(name string, fallback time.Duration) time.Duration {
 // Option customizes how [Require] and [RequireTrue] poll.
 type Option func(*config)
 
-// Poll sets how long to wait between attempts. A non-positive interval selects
-// the default.
+// Poll sets how long to wait between attempts. Zero selects the default.
+// It panics if interval is negative.
 func Poll(interval time.Duration) Option {
+	checkPollInterval(interval)
 	return func(c *config) {
 		if interval > 0 {
 			c.pollInterval = interval
 		}
 	}
+}
+
+func checkPollInterval(interval time.Duration) time.Duration {
+	if interval < 0 {
+		panic(fmt.Sprintf("await: negative poll interval %v", interval))
+	}
+	return interval
 }
 
 // with returns the config with opts applied.

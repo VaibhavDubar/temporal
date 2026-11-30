@@ -28,7 +28,7 @@ func RequireTrue(tb testing.TB, condition func() bool, timeout time.Duration, op
 
 // RequireTruef is like [RequireTrue] but accepts a format string that is included
 // in the failure message when the condition is not satisfied before the timeout.
-// A non-positive poll interval selects the default.
+// A zero poll interval selects the default and a negative one panics.
 func RequireTruef(tb testing.TB, condition func() bool, timeout, pollInterval time.Duration, msg string, args ...any) {
 	tb.Helper()
 	run(testcontext.For(tb), tb, func(t *T) {

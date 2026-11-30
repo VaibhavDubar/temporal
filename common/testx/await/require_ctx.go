@@ -55,7 +55,7 @@ func Require(ctx context.Context, tb testing.TB, condition func(*T), timeout tim
 }
 
 // Requiref is like [Require] but adds a formatted message to the timeout
-// failure. A non-positive poll interval selects the default.
+// failure. A zero poll interval selects the default and a negative one panics.
 func Requiref(ctx context.Context, tb testing.TB, condition func(*T), timeout, pollInterval time.Duration, msg string, args ...any) {
 	tb.Helper()
 	run(ctx, tb, condition, legacyConfig(timeout, pollInterval, fmt.Sprintf(msg, args...)), "Requiref", requireMisuseHint, true)
