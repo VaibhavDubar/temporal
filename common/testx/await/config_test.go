@@ -100,9 +100,6 @@ func TestConfig_PollInterval(t *testing.T) { //nolint:parallelsuitelint // t.Set
 		runPollCases(t, []pollCase{
 			{name: "overrides the default", env: "30ms", poll: requireTrue(), want: 30 * time.Millisecond},
 			{name: "loses to Poll", env: "30ms", poll: requireTrue(await.Poll(70 * time.Millisecond)), want: 70 * time.Millisecond},
-			{name: "unparsable falls back to the default", env: "nope", poll: requireTrue(), want: defaultPollInterval},
-			{name: "zero falls back to the default", env: "0s", poll: requireTrue(), want: defaultPollInterval},
-			{name: "negative falls back to the default", env: "-1s", poll: requireTrue(), want: defaultPollInterval},
 		})
 	})
 

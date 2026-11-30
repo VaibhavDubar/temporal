@@ -3,6 +3,7 @@ package await
 import (
 	"fmt"
 	"os"
+	"testing"
 	"time"
 )
 
@@ -77,4 +78,22 @@ func (c config) with(opts []Option) config {
 		}
 	}
 	return c
+}
+
+// durationEnvVars lists the environment variables that hold durations.
+var durationEnvVars = []string{attemptTimeoutEnvVar, pollIntervalEnvVar, softDeadlockTimeoutEnvVar, hardDeadlockTimeoutEnvVar}
+
+// checkEnv fails the test if a duration environment variable is set to
+// anything other than a positive Go duration, instead of ignoring it.
+func checkEnv(tb testing.TB) {
+	tb.Helper()
+	for _, name := range durationEnvVars {
+		s := os.Getenv(name)
+		if s == "" {
+			continue
+		}
+		if d, err := time.ParseDuration(s); err != nil || d <= 0 {
+			tb.Fatalf("await: invalid %s %q: want a positive duration such as \"100ms\"", name, s)
+		}
+	}
 }
