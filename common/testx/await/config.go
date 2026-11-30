@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-<<<<<<< HEAD
 const (
 	attemptTimeoutEnvVar = "AWAIT_ATTEMPT_TIMEOUT"
 	pollIntervalEnvVar   = "AWAIT_POLL_INTERVAL"
@@ -15,9 +14,6 @@ const (
 // defaultPollInterval is used when a call omits the poll interval or passes a
 // non-positive one. The pollIntervalEnvVar environment variable overrides it.
 const defaultPollInterval = 100 * time.Millisecond
-=======
-const attemptTimeoutEnvVar = "AWAIT_ATTEMPT_TIMEOUT"
->>>>>>> stephanos/await-env-prefix
 
 type config struct {
 	totalTimeout   time.Duration
