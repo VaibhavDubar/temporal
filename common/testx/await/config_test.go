@@ -1,4 +1,3 @@
-//nolint:parallelsuitelint // t.Setenv tests cannot run in a parallel suite
 package await_test
 
 import (
@@ -60,7 +59,7 @@ func runPollCases(t *testing.T, cases []pollCase) {
 	}
 }
 
-func TestConfig_PollInterval(t *testing.T) {
+func TestConfig_PollInterval(t *testing.T) { //nolint:parallelsuitelint // t.Setenv forbids parallel tests
 	t.Run("default", func(t *testing.T) {
 		runPollCases(t, []pollCase{
 			{
