@@ -30,6 +30,7 @@ import (
 	"go.temporal.io/server/common/dynamicconfig"
 	"go.temporal.io/server/common/nexus/nexusrpc"
 	"go.temporal.io/server/common/telemetry"
+	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/common/testing/testtelemetry"
 	"go.temporal.io/server/tests/testcore"
@@ -527,5 +528,5 @@ func requireExportedSpans[T any](
 		actual := project(exporter.GetSpans())
 		s.Len(actual, len(expected))
 		s.Equal(expected, actual)
-	}, 10*time.Second, 100*time.Millisecond)
+	}, 10*time.Second, await.Poll(100*time.Millisecond))
 }

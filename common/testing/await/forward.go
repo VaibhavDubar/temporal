@@ -9,7 +9,15 @@ import (
 	"go.temporal.io/testx/await"
 )
 
-type T = await.T
+type (
+	T      = await.T
+	Option = await.Option
+)
+
+// Poll sets the interval between attempts.
+func Poll(interval time.Duration) Option {
+	return await.Poll(interval)
+}
 
 func Rcv[T any](tb testing.TB, ch <-chan T) T {
 	tb.Helper()
@@ -23,7 +31,7 @@ func Snd[T any](tb testing.TB, ch chan<- T, value T) {
 
 func Require(ctx context.Context, tb testing.TB, condition func(*T), timeout, pollInterval time.Duration) {
 	tb.Helper()
-	await.Require(ctx, tb, condition, timeout, pollInterval)
+	await.Require(ctx, tb, condition, timeout, await.Poll(pollInterval))
 }
 
 func Requiref(ctx context.Context, tb testing.TB, condition func(*T), timeout, pollInterval time.Duration, msg string, args ...any) {
@@ -33,7 +41,7 @@ func Requiref(ctx context.Context, tb testing.TB, condition func(*T), timeout, p
 
 func RequireTrue(tb testing.TB, condition func() bool, timeout, pollInterval time.Duration) {
 	tb.Helper()
-	await.RequireTrue(tb, condition, timeout, pollInterval)
+	await.RequireTrue(tb, condition, timeout, await.Poll(pollInterval))
 }
 
 func RequireTruef(tb testing.TB, condition func() bool, timeout, pollInterval time.Duration, msg string, args ...any) {

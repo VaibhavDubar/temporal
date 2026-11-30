@@ -18,6 +18,7 @@ import (
 	deploymentspb "go.temporal.io/server/api/deployment/v1"
 	"go.temporal.io/server/common"
 	"go.temporal.io/server/common/dynamicconfig"
+	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/common/worker_versioning"
 	"go.temporal.io/server/tests/testcore"
@@ -263,7 +264,7 @@ func (s *TaskQueueStatsVersionSuite) TestCurrentVersionAbsorbsUnversionedBacklog
 			enumspb.TASK_QUEUE_TYPE_WORKFLOW,
 			currentStatsExpectation,
 		)
-	}, 10*time.Second, 200*time.Millisecond)
+	}, 10*time.Second, await.Poll(200*time.Millisecond))
 
 	// The backlog count for the activity task queue should be equal to the number of activities scheduled since the activity task queue is part of the current version.
 	activitesToSchedule := 10 * env.partitionCount
@@ -298,7 +299,7 @@ func (s *TaskQueueStatsVersionSuite) TestCurrentVersionAbsorbsUnversionedBacklog
 			enumspb.TASK_QUEUE_TYPE_ACTIVITY,
 			activityStatsExpectation,
 		)
-	}, 10*time.Second, 200*time.Millisecond)
+	}, 10*time.Second, await.Poll(200*time.Millisecond))
 }
 
 func (s *TaskQueueStatsVersionSuite) TestRampingAndCurrentAbsorbUnversionedBacklog(behavior testcore.MatchingBehavior) {
@@ -391,7 +392,7 @@ func (s *TaskQueueStatsVersionSuite) TestRampingAndCurrentAbsorbUnversionedBackl
 			enumspb.TASK_QUEUE_TYPE_WORKFLOW,
 			legacyExpectation,
 		)
-	}, 10*time.Second, 200*time.Millisecond)
+	}, 10*time.Second, await.Poll(200*time.Millisecond))
 
 	// Here, since the activity task queue is present both in the current and in the ramping version, the backlog count would differ depending on the version described.
 	// Poll with BOTH buildIDs in parallel to drain all workflow tasks (hash distribution splits them between current and ramping)
@@ -460,7 +461,7 @@ func (s *TaskQueueStatsVersionSuite) TestRampingAndCurrentAbsorbUnversionedBackl
 			activitiesOnRampingVersionExpectation,
 		)
 
-	}, 10*time.Second, 200*time.Millisecond)
+	}, 10*time.Second, await.Poll(200*time.Millisecond))
 }
 
 func (s *TaskQueueStatsVersionSuite) TestCurrentAbsorbsUnversionedBacklog_WhenRampingToUnversioned(behavior testcore.MatchingBehavior) {
@@ -532,7 +533,7 @@ func (s *TaskQueueStatsVersionSuite) TestCurrentAbsorbsUnversionedBacklog_WhenRa
 			enumspb.TASK_QUEUE_TYPE_WORKFLOW,
 			legacyExpectation,
 		)
-	}, 10*time.Second, 200*time.Millisecond)
+	}, 10*time.Second, await.Poll(200*time.Millisecond))
 }
 
 func (s *TaskQueueStatsVersionSuite) TestRampingAbsorbsUnversionedBacklog_WhenCurrentIsUnversioned(behavior testcore.MatchingBehavior) {
@@ -605,7 +606,7 @@ func (s *TaskQueueStatsVersionSuite) TestRampingAbsorbsUnversionedBacklog_WhenCu
 			enumspb.TASK_QUEUE_TYPE_WORKFLOW,
 			legacyExpectation,
 		)
-	}, 10*time.Second, 200*time.Millisecond)
+	}, 10*time.Second, await.Poll(200*time.Millisecond))
 }
 
 func (s *TaskQueueStatsVersionSuite) TestInactiveVersionDoesNotAbsorbUnversionedBacklog(behavior testcore.MatchingBehavior) {
@@ -685,7 +686,7 @@ func (s *TaskQueueStatsVersionSuite) TestInactiveVersionDoesNotAbsorbUnversioned
 			inactiveBuildID,
 			inactiveExpectation,
 		)
-	}, 10*time.Second, 200*time.Millisecond)
+	}, 10*time.Second, await.Poll(200*time.Millisecond))
 
 	// Polling the workflow tasks and scheduling activities
 	s.pollWorkflowTasksAndScheduleActivitiesParallel(env,
@@ -775,7 +776,7 @@ func (s *TaskQueueStatsVersionSuite) TestInactiveVersionDoesNotAbsorbUnversioned
 			inactiveBuildID,
 			inactiveActivityExpectation,
 		)
-	}, 10*time.Second, 200*time.Millisecond)
+	}, 10*time.Second, await.Poll(200*time.Millisecond))
 }
 
 // requireWDVTaskQueueStatsRelaxed asserts task queue statistics by allowing for over-counting in multi-partition ramping scenarios.
@@ -1237,7 +1238,7 @@ func (s *TaskQueueStatsVersionSuite) createVersionsInTaskQueue(ctx context.Conte
 		s.NotNil(resp)
 		s.NotNil(env.findVersionTaskQueue(resp.GetVersionTaskQueues(), tqName, enumspb.TASK_QUEUE_TYPE_WORKFLOW))
 		s.NotNil(env.findVersionTaskQueue(resp.GetVersionTaskQueues(), tqName, enumspb.TASK_QUEUE_TYPE_ACTIVITY))
-	}, 10*time.Second, 200*time.Millisecond)
+	}, 10*time.Second, await.Poll(200*time.Millisecond))
 }
 
 // TODO (Shivam): Remove this guy.

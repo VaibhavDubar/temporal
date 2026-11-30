@@ -16,6 +16,7 @@ import (
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/converter"
 	"go.temporal.io/server/common/dynamicconfig"
+	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/tests/testcore"
 	"google.golang.org/protobuf/proto"
@@ -262,7 +263,7 @@ func (s *EagerWorkflowTestSuite) TestEagerWorkflowStart_WorkflowRetry() {
 		)
 		s.NoError(err)
 		s.Equal(int64(2), resp.Count)
-	}, testcore.WaitForESToSettle, 200*time.Millisecond)
+	}, testcore.WaitForESToSettle, await.Poll(200*time.Millisecond))
 }
 
 func (s *EagerWorkflowTestSuite) TestEagerWorkflowStart_MatchingGrant() {
@@ -310,7 +311,7 @@ func (s *EagerWorkflowTestSuite) startBackloggedWorkflow(env *testcore.TestEnv) 
 		})
 		s.NoError(err)
 		s.GreaterOrEqual(response.GetStats().GetApproximateBacklogCount(), int64(1))
-	}, 10*time.Second, 100*time.Millisecond)
+	}, 10*time.Second, await.Poll(100*time.Millisecond))
 	return backloggedWorkflowID
 }
 

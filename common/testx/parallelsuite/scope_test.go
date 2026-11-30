@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"go.temporal.io/testx/await"
 	"go.temporal.io/testx/parallelsuite"
 )
 
@@ -95,7 +96,7 @@ func (s *scopeAssertionsSuite) TestAwaitHelpersRetryFailedAssertions() {
 				remaining := time.Until(deadline)
 				s.True(remaining <= timeout, "await deadline is %v away; want at most %v", remaining, timeout)
 				completed++
-			}, timeout, time.Millisecond)
+			}, timeout, await.Poll(time.Millisecond))
 			s.Equal(2, attempts)
 			s.Equal(1, completed)
 		})

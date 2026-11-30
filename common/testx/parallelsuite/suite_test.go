@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"go.temporal.io/testx/await"
 	"go.temporal.io/testx/testcontext"
 )
 
@@ -100,7 +101,7 @@ func (s *awaitTrueSuite) TestAwaitTrue() {
 	s.AwaitTrue(func() bool {
 		attempts.Add(1)
 		return true
-	}, time.Second, time.Millisecond)
+	}, time.Second, await.Poll(time.Millisecond))
 	s.Equal(int32(1), attempts.Load())
 }
 
@@ -108,7 +109,7 @@ func (s *awaitTrueSuite) TestAwaitTrueFalseRetry() {
 	var attempts atomic.Int32
 	s.AwaitTrue(func() bool {
 		return attempts.Add(1) == 2
-	}, time.Second, time.Millisecond)
+	}, time.Second, await.Poll(time.Millisecond))
 	s.Equal(int32(2), attempts.Load())
 }
 
@@ -162,7 +163,7 @@ func (s *contextSuite) TestAwaitUsesSuiteContext() {
 		deadline, ok := s.Context().Deadline()
 		s.True(ok)
 		s.Less(time.Until(deadline), 200*time.Millisecond)
-	}, 100*time.Millisecond, time.Millisecond)
+	}, 100*time.Millisecond, await.Poll(time.Millisecond))
 }
 
 type sealAfterRunSuite struct{ Suite[*sealAfterRunSuite] }
