@@ -51,10 +51,11 @@ func (s contextScope) Context() context.Context {
 
 // Await retries fn on assertion failure until the timeout or scope cancellation.
 // The scope passed to fn carries the context and assertions for that attempt.
-func Await(s Scope, fn func(Scope), timeout, interval time.Duration) {
+// The poll interval is optional; the default is used when it is omitted.
+func Await(s Scope, fn func(Scope), timeout time.Duration, interval ...time.Duration) {
 	tb := s.TB()
 	tb.Helper()
 	await.Require(s.Context(), tb, func(t *await.T) {
 		fn(t)
-	}, timeout, interval)
+	}, timeout, interval...)
 }

@@ -2,10 +2,14 @@ package await
 
 import (
 	"os"
+	"testing"
 	"time"
 )
 
 const attemptTimeoutEnvVar = "TEMPORAL_AWAIT_ATTEMPT_TIMEOUT"
+
+// defaultPollInterval is used when a call omits the poll interval or passes a non-positive one.
+const defaultPollInterval = 100 * time.Millisecond
 
 type config struct {
 	totalTimeout   time.Duration
@@ -24,6 +28,9 @@ func legacyConfig(timeout, pollInterval time.Duration, timeoutMsg string) config
 	cfg := newConfig()
 	cfg.totalTimeout = timeout
 	cfg.pollInterval = pollInterval
+	if cfg.pollInterval <= 0 {
+		cfg.pollInterval = defaultPollInterval
+	}
 	cfg.timeoutMsg = timeoutMsg
 	return cfg
 }
@@ -35,4 +42,18 @@ func envDuration(name string, fallback time.Duration) time.Duration {
 		}
 	}
 	return fallback
+}
+
+// pollIntervalArg returns the single optional poll interval, or zero for the default.
+func pollIntervalArg(tb testing.TB, intervals []time.Duration) time.Duration {
+	tb.Helper()
+	switch len(intervals) {
+	case 0:
+		return 0
+	case 1:
+		return intervals[0]
+	default:
+		tb.Fatalf("await: expected at most one poll interval, got %d", len(intervals))
+		return 0
+	}
 }

@@ -112,6 +112,30 @@ func (s *awaitTrueSuite) TestAwaitTrueFalseRetry() {
 	s.Equal(int32(2), attempts.Load())
 }
 
+func (s *awaitTrueSuite) TestAwaitTrueWithoutInterval() {
+	var attempts atomic.Int32
+	s.AwaitTrue(func() bool {
+		return attempts.Add(1) == 2
+	}, time.Second)
+	s.Equal(int32(2), attempts.Load())
+}
+
+func (s *awaitTrueSuite) TestAwaitWithoutInterval() {
+	var attempts atomic.Int32
+	s.Await(func(s *awaitTrueSuite) {
+		s.Equal(int32(2), attempts.Add(1))
+	}, time.Second)
+	s.Equal(int32(2), attempts.Load())
+}
+
+func (s *awaitTrueSuite) TestScopeAwaitWithoutInterval() {
+	var attempts atomic.Int32
+	Await(s, func(scope Scope) {
+		scope.Require().Equal(int32(2), attempts.Add(1))
+	}, time.Second)
+	s.Equal(int32(2), attempts.Load())
+}
+
 func (s *awaitTrueSuite) TestAwaitTruef() {
 	s.AwaitTruef(func() bool {
 		return true
