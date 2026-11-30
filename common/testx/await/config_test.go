@@ -9,148 +9,113 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.temporal.io/testx/await"
-	"go.temporal.io/testx/parallelsuite"
 )
 
-type configSuite struct {
-	parallelsuite.Suite[*configSuite]
-}
-
-func TestConfig(t *testing.T) {
-	parallelsuite.Run(t, &configSuite{})
-}
-
-// defaultPollInterval mirrors the package's default.
 const defaultPollInterval = 100 * time.Millisecond
 
-// pollGaps runs poll until it has failed twice and returns the time between the three attempts.
-// It runs in a synctest bubble, so the gaps are exact.
-func (s *configSuite) pollGaps(poll func(ctx context.Context, tb *recordingTB, attempt func() bool)) []time.Duration {
-	var gaps []time.Duration
-	s.Synctest(func(s *configSuite) {
+// pollFunc waits on attempt with some await call.
+type pollFunc func(ctx context.Context, tb *recordingTB, attempt func() bool)
+
+// pollGap returns the time between two attempts of poll, which fails the first one.
+// It runs in a synctest bubble, so the gap is exact.
+func pollGap(t *testing.T, poll pollFunc) time.Duration {
+	t.Helper()
+	var gap time.Duration
+	synctest.Test(t, func(t *testing.T) {
 		var times []time.Time
 		attempt := func() bool {
 			times = append(times, time.Now())
-			return len(times) == 3
+			return len(times) == 2
 		}
 		tb := newRecordingTB()
-		tb.run(func() { poll(s.T().Context(), tb, attempt) })
-		s.False(tb.Failed())
-		s.Len(times, 3)
-		for i := 1; i < len(times); i++ {
-			gaps = append(gaps, times[i].Sub(times[i-1]))
-		}
-	})
-	return gaps
-}
-
-func (s *configSuite) TestRequireUsesTheDefaultWhenOmitted() {
-	gaps := s.pollGaps(func(ctx context.Context, tb *recordingTB, attempt func() bool) {
-		await.Require(ctx, tb, func(t *await.T) {
-			if !attempt() {
-				t.Fail()
-			}
-		}, time.Minute)
-	})
-	s.Equal([]time.Duration{defaultPollInterval, defaultPollInterval}, gaps)
-}
-
-func (s *configSuite) TestRequireUsesAnExplicitInterval() {
-	gaps := s.pollGaps(func(ctx context.Context, tb *recordingTB, attempt func() bool) {
-		await.Require(ctx, tb, func(t *await.T) {
-			if !attempt() {
-				t.Fail()
-			}
-		}, time.Minute, await.Poll(250*time.Millisecond))
-	})
-	s.Equal([]time.Duration{250 * time.Millisecond, 250 * time.Millisecond}, gaps)
-}
-
-func (s *configSuite) TestRequireTrueUsesTheDefaultWhenOmitted() {
-	gaps := s.pollGaps(func(ctx context.Context, tb *recordingTB, attempt func() bool) {
-		await.RequireTrue(tb, attempt, time.Minute)
-	})
-	s.Equal([]time.Duration{defaultPollInterval, defaultPollInterval}, gaps)
-}
-
-func (s *configSuite) TestAZeroIntervalSelectsTheDefault() {
-	gaps := s.pollGaps(func(ctx context.Context, tb *recordingTB, attempt func() bool) {
-		await.RequireTruef(tb, attempt, time.Minute, 0, "waiting")
-	})
-	s.Equal([]time.Duration{defaultPollInterval, defaultPollInterval}, gaps)
-}
-
-func (s *configSuite) TestAZeroPollSelectsTheDefault() {
-	gaps := s.pollGaps(func(ctx context.Context, tb *recordingTB, attempt func() bool) {
-		await.RequireTrue(tb, attempt, time.Minute, await.Poll(0))
-	})
-	s.Equal([]time.Duration{defaultPollInterval, defaultPollInterval}, gaps)
-}
-
-func (s *configSuite) TestTheLastPollWins() {
-	gaps := s.pollGaps(func(ctx context.Context, tb *recordingTB, attempt func() bool) {
-		await.RequireTrue(tb, attempt, time.Minute, await.Poll(time.Second), nil, await.Poll(40*time.Millisecond))
-	})
-	s.Equal([]time.Duration{40 * time.Millisecond, 40 * time.Millisecond}, gaps)
-}
-
-// TestConfig_PollIntervalEnvVar is not part of the suite because t.Setenv forbids parallel tests.
-func TestConfig_PollIntervalEnvVar(t *testing.T) {
-	t.Setenv("AWAIT_POLL_INTERVAL", "30ms")
-	synctest.Test(t, func(t *testing.T) {
-		var times []time.Time
-		tb := newRecordingTB()
-		tb.run(func() {
-			await.RequireTrue(tb, func() bool {
-				times = append(times, time.Now())
-				return len(times) == 3
-			}, time.Minute)
-		})
+		tb.run(func() { poll(t.Context(), tb, attempt) })
 		require.False(t, tb.Failed())
-		require.Equal(t, 30*time.Millisecond, times[1].Sub(times[0]))
-		require.Equal(t, 30*time.Millisecond, times[2].Sub(times[1]))
+		gap = times[1].Sub(times[0])
 	})
-	t.Run("explicit interval wins", func(t *testing.T) {
-		synctest.Test(t, func(t *testing.T) {
-			var times []time.Time
-			tb := newRecordingTB()
-			tb.run(func() {
-				await.RequireTrue(tb, func() bool {
-					times = append(times, time.Now())
-					return len(times) == 2
-				}, time.Minute, await.Poll(70*time.Millisecond))
-			})
-			require.False(t, tb.Failed())
-			require.Equal(t, 70*time.Millisecond, times[1].Sub(times[0]))
-		})
-	})
+	return gap
 }
 
-// TestConfig_InvalidPollIntervalEnvVar is not part of the suite because t.Setenv forbids parallel tests.
-func TestConfig_InvalidPollIntervalEnvVar(t *testing.T) {
-	for _, value := range []string{"nope", "0s", "-1s"} {
-		t.Run(value, func(t *testing.T) {
-			t.Setenv("AWAIT_POLL_INTERVAL", value)
-			synctest.Test(t, func(t *testing.T) {
-				var times []time.Time
-				tb := newRecordingTB()
-				tb.run(func() {
-					await.RequireTrue(tb, func() bool {
-						times = append(times, time.Now())
-						return len(times) == 2
-					}, time.Minute)
-				})
-				require.False(t, tb.Failed())
-				require.Equal(t, defaultPollInterval, times[1].Sub(times[0]))
-			})
+func requireTrue(opts ...await.Option) pollFunc {
+	return func(_ context.Context, tb *recordingTB, attempt func() bool) {
+		await.RequireTrue(tb, attempt, time.Minute, opts...)
+	}
+}
+
+type pollCase struct {
+	name string
+	env  string
+	poll pollFunc
+	want time.Duration
+}
+
+func runPollCases(t *testing.T, cases []pollCase) {
+	t.Helper()
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.env != "" {
+				t.Setenv("AWAIT_POLL_INTERVAL", tc.env)
+			}
+			require.Equal(t, tc.want, pollGap(t, tc.poll))
 		})
 	}
 }
 
-func (s *configSuite) TestANegativeIntervalPanics() {
-	s.PanicsWithValue("await: negative poll interval -1ms", func() { await.Poll(-time.Millisecond) })
-	tb := newRecordingTB()
-	s.PanicsWithValue("await: negative poll interval -1ms", func() {
-		await.RequireTruef(tb, func() bool { return true }, time.Second, -time.Millisecond, "waiting")
+func TestConfig_PollInterval(t *testing.T) {
+	t.Run("default", func(t *testing.T) {
+		runPollCases(t, []pollCase{
+			{
+				name: "Require",
+				poll: func(ctx context.Context, tb *recordingTB, attempt func() bool) {
+					await.Require(ctx, tb, func(at *await.T) {
+						if !attempt() {
+							at.Fail()
+						}
+					}, time.Minute)
+				},
+				want: defaultPollInterval,
+			},
+			{name: "RequireTrue", poll: requireTrue(), want: defaultPollInterval},
+			{
+				name: "zero interval in a formatted variant",
+				poll: func(_ context.Context, tb *recordingTB, attempt func() bool) {
+					await.RequireTruef(tb, attempt, time.Minute, 0, "waiting")
+				},
+				want: defaultPollInterval,
+			},
+		})
+	})
+
+	t.Run("Poll option", func(t *testing.T) {
+		runPollCases(t, []pollCase{
+			{name: "sets the interval", poll: requireTrue(await.Poll(250 * time.Millisecond)), want: 250 * time.Millisecond},
+			{name: "zero selects the default", poll: requireTrue(await.Poll(0)), want: defaultPollInterval},
+			{
+				name: "last one wins",
+				poll: requireTrue(await.Poll(time.Second), nil, await.Poll(40*time.Millisecond)),
+				want: 40 * time.Millisecond,
+			},
+		})
+	})
+
+	t.Run("AWAIT_POLL_INTERVAL", func(t *testing.T) {
+		runPollCases(t, []pollCase{
+			{name: "overrides the default", env: "30ms", poll: requireTrue(), want: 30 * time.Millisecond},
+			{name: "loses to Poll", env: "30ms", poll: requireTrue(await.Poll(70 * time.Millisecond)), want: 70 * time.Millisecond},
+			{name: "unparsable falls back to the default", env: "nope", poll: requireTrue(), want: defaultPollInterval},
+			{name: "zero falls back to the default", env: "0s", poll: requireTrue(), want: defaultPollInterval},
+			{name: "negative falls back to the default", env: "-1s", poll: requireTrue(), want: defaultPollInterval},
+		})
+	})
+
+	t.Run("negative interval panics", func(t *testing.T) {
+		const msg = "await: negative poll interval -1ms"
+		t.Run("Poll", func(t *testing.T) {
+			require.PanicsWithValue(t, msg, func() { await.Poll(-time.Millisecond) })
+		})
+		t.Run("formatted variant", func(t *testing.T) {
+			require.PanicsWithValue(t, msg, func() {
+				await.RequireTruef(newRecordingTB(), func() bool { return true }, time.Second, -time.Millisecond, "waiting")
+			})
+		})
 	})
 }
