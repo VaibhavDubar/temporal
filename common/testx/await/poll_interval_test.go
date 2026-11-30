@@ -72,14 +72,14 @@ func (s *pollIntervalSuite) TestRequireTrueUsesTheDefaultWhenOmitted() {
 	s.Equal([]time.Duration{defaultPollInterval, defaultPollInterval}, gaps)
 }
 
-func (s *pollIntervalSuite) TestANonPositiveIntervalSelectsTheDefault() {
+func (s *pollIntervalSuite) TestAZeroIntervalSelectsTheDefault() {
 	gaps := s.pollGaps(func(ctx context.Context, tb *recordingTB, attempt func() bool) {
 		await.RequireTruef(tb, attempt, time.Minute, 0, "waiting")
 	})
 	s.Equal([]time.Duration{defaultPollInterval, defaultPollInterval}, gaps)
 }
 
-func (s *pollIntervalSuite) TestANonPositivePollSelectsTheDefault() {
+func (s *pollIntervalSuite) TestAZeroPollSelectsTheDefault() {
 	gaps := s.pollGaps(func(ctx context.Context, tb *recordingTB, attempt func() bool) {
 		await.RequireTrue(tb, attempt, time.Minute, await.Poll(0))
 	})
@@ -122,5 +122,13 @@ func TestPollIntervalEnvVar(t *testing.T) {
 			require.False(t, tb.Failed())
 			require.Equal(t, 70*time.Millisecond, times[1].Sub(times[0]))
 		})
+	})
+}
+
+func (s *pollIntervalSuite) TestANegativeIntervalPanics() {
+	s.PanicsWithValue("await: negative poll interval -1ms", func() { await.Poll(-time.Millisecond) })
+	tb := newRecordingTB()
+	s.PanicsWithValue("await: negative poll interval -1ms", func() {
+		await.RequireTruef(tb, func() bool { return true }, time.Second, -time.Millisecond, "waiting")
 	})
 }
