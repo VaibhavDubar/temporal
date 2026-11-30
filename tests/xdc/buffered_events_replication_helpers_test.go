@@ -193,7 +193,7 @@ func (s *xdcBaseSuite) requestWorkflowCancellationEventually(ctx context.Context
 			Execution: target.Execution,
 		})
 		require.NoError(t, err)
-	}, replicationWaitTime)
+	}, replicationWaitTime, await.Poll(replicationCheckInterval))
 	_, err := s.clusters[0].FrontendClient().RequestCancelWorkflowExecution(ctx, &workflowservice.RequestCancelWorkflowExecutionRequest{
 		Namespace:         target.Namespace,
 		WorkflowExecution: target.Execution,
@@ -224,7 +224,7 @@ func (s *xdcBaseSuite) terminateWorkflowEventually(ctx context.Context, target w
 			Identity:          "buffered-events-xdc-test",
 		})
 		require.NoError(t, err)
-	}, replicationWaitTime)
+	}, replicationWaitTime, await.Poll(replicationCheckInterval))
 }
 
 // The buffered-event conflict tests intentionally use a fixed two-cluster topology:
@@ -286,7 +286,7 @@ func (s *xdcBaseSuite) finishNaturallyBufferedConflict(
 			hasSignalNamed(s.getWorkflowHistory(t.Context(), t.AssertionT(), 1, conflict.Namespace.Name, conflict.Execution), losingBranchMarker),
 			"the losing branch marker must be reapplied before checking the rest of the batch",
 		)
-	}, replicationWaitTime)
+	}, replicationWaitTime, await.Poll(replicationCheckInterval))
 	for attempt := 0; attempt < 10 && !s.bufferedEventsHistoriesEqual(ctx, conflict.Namespace.Name, conflict.Execution); attempt++ {
 		s.releaseReplicationTask(ctx, conflict.ReplicationToOldActive)
 	}
@@ -696,7 +696,7 @@ func (s *xdcBaseSuite) failoverToNewActiveCluster(ctx context.Context, ns string
 			require.NoError(t, describeErr)
 			require.Equal(t, s.clusters[1].ClusterName(), describeResponse.ReplicationConfig.ActiveClusterName)
 		}
-	}, replicationWaitTime)
+	}, replicationWaitTime, await.Poll(replicationCheckInterval))
 	s.waitForNamespaceCacheRefresh()
 }
 
@@ -718,11 +718,11 @@ func (s *xdcBaseSuite) writeSignalOnNewActive(
 	await.Require(ctx, s.T(), func(t *await.T) {
 		_, err := s.clusters[1].HistoryClient().SignalWorkflowExecution(t.Context(), request)
 		require.NoError(t, err)
-	}, replicationWaitTime)
+	}, replicationWaitTime, await.Poll(replicationCheckInterval))
 	await.Require(ctx, s.T(), func(t *await.T) {
 		history := s.getWorkflowHistory(t.Context(), t.AssertionT(), 1, signal.Namespace.Name, signal.Execution)
 		require.True(t, hasSignalNamed(history, signal.SignalName))
-	}, replicationWaitTime)
+	}, replicationWaitTime, await.Poll(replicationCheckInterval))
 }
 
 func (s *xdcBaseSuite) hasBufferedEventType(
@@ -924,7 +924,7 @@ func (s *xdcBaseSuite) assertBufferedEventTypes(
 			actualTypes = append(actualTypes, event.EventType)
 		}
 		require.ElementsMatch(t, expectation.EventTypes, actualTypes)
-	}, replicationWaitTime)
+	}, replicationWaitTime, await.Poll(replicationCheckInterval))
 }
 
 func (s *xdcBaseSuite) assertBufferedEventTypesPresent(
@@ -946,7 +946,7 @@ func (s *xdcBaseSuite) assertBufferedEventTypesPresent(
 		for _, expectedType := range expectation.EventTypes {
 			require.NotNil(t, findHistoryEvent(bufferedEvents, expectedType, nil), "%s must be naturally buffered", expectedType)
 		}
-	}, replicationWaitTime)
+	}, replicationWaitTime, await.Poll(replicationCheckInterval))
 }
 
 func (s *xdcBaseSuite) assertNoBufferedEvents(

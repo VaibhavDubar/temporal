@@ -262,7 +262,7 @@ func (s *ClusterMetadataManagerSuite) waitForPrune(waitFor time.Duration) {
 		require.NoError(t, err)
 		require.NotNil(t, resp)
 		require.Empty(t, resp.ActiveMembers)
-	}, waitFor)
+	}, waitFor, await.Poll(500*time.Millisecond))
 }
 
 // TestClusterMembershipUpsertInvalidExpiry verifies we cannot specify a non-positive RecordExpiry duration

@@ -18,6 +18,7 @@ import (
 	"go.temporal.io/server/common/payloads"
 	"go.temporal.io/server/common/primitives"
 	"go.temporal.io/server/common/searchattribute/sadefs"
+	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/service/worker/batcher"
 	"go.temporal.io/server/tests/testcore"
@@ -162,7 +163,7 @@ func (s *AdminBatchRefreshWorkflowTasksTestSuite) TestTdbgRefreshTasks_StartsBat
 		})
 		s.NoError(err)
 		s.GreaterOrEqual(resp.GetCount(), int64(2))
-	}, 10*time.Second)
+	}, 10*time.Second, await.Poll(500*time.Millisecond))
 
 	jobID := uuid.NewString()
 	s.NoError(s.runTdbg(env,
@@ -208,7 +209,7 @@ func (s *AdminBatchRefreshWorkflowTasksTestSuite) TestTdbgRefreshTasks_StartsBat
 			workflowIDs = append(workflowIDs, execution.GetExecution().GetWorkflowId())
 		}
 		s.Contains(workflowIDs, batchWorkflowID)
-	}, 10*time.Second)
+	}, 10*time.Second, await.Poll(500*time.Millisecond))
 }
 
 func (s *AdminBatchRefreshWorkflowTasksTestSuite) TestStartAdminBatchOperation_InvalidArgument_NoOperation() {

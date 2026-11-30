@@ -17,6 +17,7 @@ import (
 	"go.temporal.io/sdk/workflow"
 	"go.temporal.io/server/common/dynamicconfig"
 	"go.temporal.io/server/common/searchattribute/sadefs"
+	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/tests/testcore"
 	"google.golang.org/grpc/codes"
@@ -115,7 +116,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsSucce
 		s.NoError(err)
 		s.NotNil(listResp)
 		s.Len(listResp.GetExecutions(), 2)
-	}, 5*time.Second)
+	}, 5*time.Second, await.Poll(500*time.Millisecond))
 
 	// unpause the activities in both workflows with batch unpause
 	_, err = env.SdkClient().WorkflowService().StartBatchOperation(s.Context(), &workflowservice.StartBatchOperationRequest{
@@ -237,7 +238,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsMatch
 		})
 		s.NoError(err)
 		s.Len(listResp.GetExecutions(), workflowCount)
-	}, 5*time.Second)
+	}, 5*time.Second, await.Poll(500*time.Millisecond))
 
 	jobID := uuid.NewString()
 	_, err := env.SdkClient().WorkflowService().StartBatchOperation(ctx, &workflowservice.StartBatchOperationRequest{
@@ -389,7 +390,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsNoUpd
 		})
 		s.NoError(err)
 		s.Len(listResp.GetExecutions(), workflowCount)
-	}, 5*time.Second)
+	}, 5*time.Second, await.Poll(500*time.Millisecond))
 
 	// UpdateMask deliberately unset.
 	jobID := uuid.NewString()

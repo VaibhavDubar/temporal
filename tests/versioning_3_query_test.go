@@ -172,7 +172,7 @@ func (s *Versioning3QuerySuite) testQueryWithPinnedOverride(env *VersioningTestE
 		})
 		s.NoError(err)
 		s.True(resp.GetIsMember())
-	}, 10*time.Second)
+	}, 10*time.Second, await.Poll(500*time.Millisecond))
 
 	runID := env.startWorkflow(s, tv, tv.VersioningOverridePinned())
 

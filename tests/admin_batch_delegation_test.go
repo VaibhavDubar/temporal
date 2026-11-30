@@ -91,7 +91,7 @@ func (s *AdminBatchDelegationTestSuite) awaitVisibilityCount(
 		})
 		s.NoError(err)
 		s.Equal(expected, resp.GetCount())
-	}, 20*time.Second)
+	}, 20*time.Second, await.Poll(500*time.Millisecond))
 }
 
 func (s *AdminBatchDelegationTestSuite) awaitActivityVisibilityCount(
@@ -107,7 +107,7 @@ func (s *AdminBatchDelegationTestSuite) awaitActivityVisibilityCount(
 		})
 		s.NoError(err)
 		s.Equal(expected, resp.GetCount())
-	}, 20*time.Second)
+	}, 20*time.Second, await.Poll(500*time.Millisecond))
 }
 
 // TestTdbgBatchTerminate_RunsInSystemNamespaceAgainstTargetNamespace is the case the feature
@@ -242,7 +242,7 @@ func (s *AdminBatchDelegationTestSuite) TestTdbgBatchDelete_RunsInSystemNamespac
 			})
 			var notFound *serviceerror.NotFound
 			s.ErrorAs(err, &notFound)
-		}, 20*time.Second)
+		}, 20*time.Second, await.Poll(500*time.Millisecond))
 	}
 	s.awaitVisibilityCount(env, ns, query, 0)
 
