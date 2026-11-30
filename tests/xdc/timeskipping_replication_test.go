@@ -102,7 +102,7 @@ func (s *timeSkippingReplicationSuite) waitForTimeSkippingInfoSynced(
 			active.GetAccumulatedSkippedDuration().AsDuration(),
 			standby.GetAccumulatedSkippedDuration().AsDuration(),
 			"accumulated skipped duration must match")
-	}, replicationWaitTime, await.Poll(replicationCheckInterval))
+	}, replicationWaitTime, replicationPoll)
 }
 
 // startSkippingWorkflow starts a workflow on the active cluster (cluster[0]) with

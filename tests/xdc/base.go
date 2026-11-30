@@ -41,6 +41,9 @@ const (
 	testTimeout = 30 * time.Second
 )
 
+// replicationPoll is the poll interval for waiting on replication.
+var replicationPoll = await.Poll(replicationCheckInterval)
+
 type (
 	xdcBaseSuite struct {
 		// TODO (alex): use TestEnv instead.
