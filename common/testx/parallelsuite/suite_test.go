@@ -106,35 +106,18 @@ func (s *awaitTrueSuite) TestAwaitTrue() {
 }
 
 func (s *awaitTrueSuite) TestAwaitTrueFalseRetry() {
-	var attempts atomic.Int32
-	s.AwaitTrue(func() bool {
-		return attempts.Add(1) == 2
-	}, time.Second, await.Poll(time.Millisecond))
-	s.Equal(int32(2), attempts.Load())
-}
-
-func (s *awaitTrueSuite) TestAwaitTrueWithoutInterval() {
-	var attempts atomic.Int32
-	s.AwaitTrue(func() bool {
-		return attempts.Add(1) == 2
-	}, time.Second)
-	s.Equal(int32(2), attempts.Load())
-}
-
-func (s *awaitTrueSuite) TestAwaitWithoutInterval() {
-	var attempts atomic.Int32
-	s.Await(func(s *awaitTrueSuite) {
-		s.Equal(int32(2), attempts.Add(1))
-	}, time.Second)
-	s.Equal(int32(2), attempts.Load())
-}
-
-func (s *awaitTrueSuite) TestScopeAwaitWithoutInterval() {
-	var attempts atomic.Int32
-	Await(s, func(scope Scope) {
-		scope.Require().Equal(int32(2), attempts.Add(1))
-	}, time.Second)
-	s.Equal(int32(2), attempts.Load())
+	for name, opts := range map[string][]await.Option{
+		"explicit interval": {await.Poll(time.Millisecond)},
+		"default interval":  nil,
+	} {
+		s.Run(name, func(s *awaitTrueSuite) {
+			var attempts atomic.Int32
+			s.AwaitTrue(func() bool {
+				return attempts.Add(1) == 2
+			}, time.Second, opts...)
+			s.Equal(int32(2), attempts.Load())
+		})
+	}
 }
 
 func (s *awaitTrueSuite) TestAwaitTruef() {
@@ -154,16 +137,23 @@ func (s *contextSuite) TestContextHasDeadline() {
 func (s *contextSuite) TestAwaitUsesSuiteContext() {
 	type key struct{}
 
-	testcontext.AttachDecorator(s.T(), key{}, func(ctx context.Context) context.Context {
-		return context.WithValue(ctx, key{}, "decorated")
-	})
+	for name, opts := range map[string][]await.Option{
+		"explicit interval": {await.Poll(time.Millisecond)},
+		"default interval":  nil,
+	} {
+		s.Run(name, func(s *contextSuite) {
+			testcontext.AttachDecorator(s.T(), key{}, func(ctx context.Context) context.Context {
+				return context.WithValue(ctx, key{}, "decorated")
+			})
 
-	s.Await(func(s *contextSuite) {
-		s.Equal("decorated", s.Context().Value(key{}))
-		deadline, ok := s.Context().Deadline()
-		s.True(ok)
-		s.Less(time.Until(deadline), 200*time.Millisecond)
-	}, 100*time.Millisecond, await.Poll(time.Millisecond))
+			s.Await(func(s *contextSuite) {
+				s.Equal("decorated", s.Context().Value(key{}))
+				deadline, ok := s.Context().Deadline()
+				s.True(ok)
+				s.Less(time.Until(deadline), 200*time.Millisecond)
+			}, 100*time.Millisecond, opts...)
+		})
+	}
 }
 
 type sealAfterRunSuite struct{ Suite[*sealAfterRunSuite] }
