@@ -5824,7 +5824,7 @@ func (s *standaloneActivityTestSuite) TestListActivityExecutions() {
 				return err == nil && len(resp.GetExecutions()) == 1
 			},
 			testcore.WaitForESToSettle,
-			await.Poll(100*time.Millisecond),
+			100*time.Millisecond,
 		)
 		require.Len(t, resp.GetExecutions(), 1)
 		require.Equal(t, enumspb.ACTIVITY_EXECUTION_STATUS_PAUSED, resp.GetExecutions()[0].GetStatus())
@@ -5844,7 +5844,7 @@ func (s *standaloneActivityTestSuite) TestListActivityExecutions() {
 				return false
 			},
 			testcore.WaitForESToSettle,
-			await.Poll(100*time.Millisecond),
+			100*time.Millisecond,
 		)
 	})
 
@@ -6180,7 +6180,7 @@ func (s *standaloneActivityTestSuite) TestCountActivityExecutions() {
 				return err == nil && resp.GetCount() == int64(expectedCount)
 			},
 			testcore.WaitForESToSettle,
-			await.Poll(100*time.Millisecond),
+			100*time.Millisecond,
 		)
 	}
 
@@ -6223,7 +6223,7 @@ func (s *standaloneActivityTestSuite) TestCountActivityExecutions() {
 				return err == nil && resp.GetCount() == 3
 			},
 			testcore.WaitForESToSettle,
-			await.Poll(100*time.Millisecond),
+			100*time.Millisecond,
 		)
 
 		require.Len(t, resp.GetGroups(), 1)
@@ -6254,7 +6254,7 @@ func (s *standaloneActivityTestSuite) TestCountActivityExecutions() {
 			}
 			_, ok := descResp.CustomAttributes[customSAName]
 			return ok
-		}, 10*time.Second, await.Poll(100*time.Millisecond))
+		}, 10*time.Second, 100*time.Millisecond)
 
 		for i := range 2 {
 			_, err := env.FrontendClient().StartActivityExecution(s.Context(), &workflowservice.StartActivityExecutionRequest{
@@ -6284,7 +6284,7 @@ func (s *standaloneActivityTestSuite) TestCountActivityExecutions() {
 				return err == nil && resp.GetCount() == 2
 			},
 			testcore.WaitForESToSettle,
-			await.Poll(100*time.Millisecond),
+			100*time.Millisecond,
 		)
 	})
 

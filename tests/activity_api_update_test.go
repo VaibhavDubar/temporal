@@ -14,7 +14,6 @@ import (
 	sdkclient "go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
-	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/tests/testcore"
 	"google.golang.org/protobuf/types/known/durationpb"
@@ -155,7 +154,7 @@ func (s *ActivityAPIUpdateSuite) TestClient() {
 					s.NoError(err)
 					s.Len(description.GetPendingActivities(), 1)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 10*time.Second, await.Poll(500*time.Millisecond))
+				}, 10*time.Second, 500*time.Millisecond)
 
 				_, err = api.update(ctx, env, workflowRun.GetID(), "activity-id",
 					&activitypb.ActivityOptions{
@@ -183,7 +182,7 @@ func (s *ActivityAPIUpdateSuite) TestClient() {
 					s.NoError(err)
 					s.Empty(description.GetPendingActivities())
 					s.Equal(int32(2), startedActivityCount.Load())
-				}, 3*time.Second, await.Poll(100*time.Millisecond))
+				}, 3*time.Second, 100*time.Millisecond)
 
 				var out string
 				err = workflowRun.Get(ctx, &out)
@@ -230,7 +229,7 @@ func (s *ActivityAPIUpdateSuite) TestClient() {
 					s.Len(description.GetPendingActivities(), 1)
 					s.Equal(int32(1), startedActivityCount.Load())
 
-				}, 2*time.Second, await.Poll(200*time.Millisecond))
+				}, 2*time.Second, 200*time.Millisecond)
 
 				// update schedule_to_close_timeout
 				_, err = api.update(ctx, env, workflowRun.GetID(), "activity-id",
@@ -248,7 +247,7 @@ func (s *ActivityAPIUpdateSuite) TestClient() {
 					s.NoError(err)
 					s.Empty(description.GetPendingActivities())
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 2*time.Second, await.Poll(200*time.Millisecond))
+				}, 2*time.Second, 200*time.Millisecond)
 
 				var out string
 				err = workflowRun.Get(ctx, &out)
@@ -304,7 +303,7 @@ func (s *ActivityAPIUpdateSuite) TestClient() {
 				// wait for activity to start (and fail)
 				s.Await(func(s *ActivityAPIUpdateSuite) {
 					s.NotZero(startedActivityCount.Load())
-				}, 2*time.Second, await.Poll(200*time.Millisecond))
+				}, 2*time.Second, 200*time.Millisecond)
 
 				// update schedule_to_close_timeout, make it longer
 				// also update retry policy interval, make it shorter
@@ -331,7 +330,7 @@ func (s *ActivityAPIUpdateSuite) TestClient() {
 					s.NoError(err)
 					s.Empty(description.GetPendingActivities())
 					s.Equal(int32(2), startedActivityCount.Load())
-				}, 5*time.Second, await.Poll(200*time.Millisecond))
+				}, 5*time.Second, 200*time.Millisecond)
 
 				var out string
 				err = workflowRun.Get(ctx, &out)
@@ -386,7 +385,7 @@ func (s *ActivityAPIUpdateSuite) TestClient() {
 					s.NoError(err)
 					s.Len(description.GetPendingActivities(), 1)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 10*time.Second, await.Poll(500*time.Millisecond))
+				}, 10*time.Second, 500*time.Millisecond)
 
 				// update activity options, set retry policy to 1000 attempts
 				_, err = api.update(ctx, env, workflowRun.GetID(), "activity-id",
@@ -406,7 +405,7 @@ func (s *ActivityAPIUpdateSuite) TestClient() {
 					s.NoError(err)
 					s.Len(description.PendingActivities, 1)
 					s.Equal(int32(1000), description.PendingActivities[0].GetActivityOptions().GetRetryPolicy().GetMaximumAttempts())
-				}, 3*time.Second, await.Poll(200*time.Millisecond))
+				}, 3*time.Second, 200*time.Millisecond)
 
 				// reset activity options to default
 				_, err = api.update(ctx, env, workflowRun.GetID(), "activity-id",
@@ -422,7 +421,7 @@ func (s *ActivityAPIUpdateSuite) TestClient() {
 					s.NoError(err)
 					s.Len(description.PendingActivities, 1)
 					s.Equal(int32(defaultMaximumAttempts), description.PendingActivities[0].GetActivityOptions().GetRetryPolicy().GetMaximumAttempts())
-				}, 3*time.Second, await.Poll(200*time.Millisecond))
+				}, 3*time.Second, 200*time.Millisecond)
 
 				// update activity options again, this time set retry interval to 1 second
 				newScheduleToCloseTimeout := 10 * time.Second
@@ -451,7 +450,7 @@ func (s *ActivityAPIUpdateSuite) TestClient() {
 					s.NoError(err)
 					s.Empty(description.GetPendingActivities())
 					s.Equal(int32(2), startedActivityCount.Load())
-				}, 3*time.Second, await.Poll(100*time.Millisecond))
+				}, 3*time.Second, 100*time.Millisecond)
 
 				var out string
 				err = workflowRun.Get(ctx, &out)
@@ -499,7 +498,7 @@ func (s *ActivityAPIUpdateSuite) TestExecutionOptions() {
 			s.NoError(err)
 			s.Len(description.GetPendingActivities(), 1)
 			s.Equal(int32(1), startedActivityCount.Load())
-		}, 10*time.Second, await.Poll(500*time.Millisecond))
+		}, 10*time.Second, 500*time.Millisecond)
 
 		resp, err := env.FrontendClient().UpdateActivityExecutionOptions(ctx, &workflowservice.UpdateActivityExecutionOptionsRequest{
 			Namespace:  env.Namespace().String(),
@@ -527,7 +526,7 @@ func (s *ActivityAPIUpdateSuite) TestExecutionOptions() {
 			s.NoError(err)
 			s.Empty(description.GetPendingActivities())
 			s.Equal(int32(2), startedActivityCount.Load())
-		}, 3*time.Second, await.Poll(100*time.Millisecond))
+		}, 3*time.Second, 100*time.Millisecond)
 
 		var out string
 		err = workflowRun.Get(ctx, &out)
@@ -564,7 +563,7 @@ func (s *ActivityAPIUpdateSuite) TestExecutionOptions() {
 			s.NoError(err)
 			s.Len(description.GetPendingActivities(), 1)
 			s.Equal(int32(1), startedActivityCount.Load())
-		}, 2*time.Second, await.Poll(200*time.Millisecond))
+		}, 2*time.Second, 200*time.Millisecond)
 
 		resp, err := env.FrontendClient().UpdateActivityExecutionOptions(ctx, &workflowservice.UpdateActivityExecutionOptionsRequest{
 			Namespace:  env.Namespace().String(),
@@ -584,7 +583,7 @@ func (s *ActivityAPIUpdateSuite) TestExecutionOptions() {
 			s.NoError(err)
 			s.Empty(description.GetPendingActivities())
 			s.Equal(int32(1), startedActivityCount.Load())
-		}, 2*time.Second, await.Poll(200*time.Millisecond))
+		}, 2*time.Second, 200*time.Millisecond)
 
 		var out string
 		err = workflowRun.Get(ctx, &out)
@@ -625,7 +624,7 @@ func (s *ActivityAPIUpdateSuite) TestExecutionOptions() {
 
 		s.Await(func(s *ActivityAPIUpdateSuite) {
 			s.NotZero(startedActivityCount.Load())
-		}, 2*time.Second, await.Poll(200*time.Millisecond))
+		}, 2*time.Second, 200*time.Millisecond)
 
 		newScheduleToCloseTimeout := 10 * time.Second
 		resp, err := env.FrontendClient().UpdateActivityExecutionOptions(ctx, &workflowservice.UpdateActivityExecutionOptionsRequest{
@@ -651,7 +650,7 @@ func (s *ActivityAPIUpdateSuite) TestExecutionOptions() {
 			s.NoError(err)
 			s.Empty(description.GetPendingActivities())
 			s.Equal(int32(2), startedActivityCount.Load())
-		}, 5*time.Second, await.Poll(200*time.Millisecond))
+		}, 5*time.Second, 200*time.Millisecond)
 
 		var out string
 		err = workflowRun.Get(ctx, &out)
@@ -691,7 +690,7 @@ func (s *ActivityAPIUpdateSuite) TestExecutionOptions() {
 			s.NoError(err)
 			s.Len(description.GetPendingActivities(), 1)
 			s.Equal(int32(1), startedActivityCount.Load())
-		}, 10*time.Second, await.Poll(500*time.Millisecond))
+		}, 10*time.Second, 500*time.Millisecond)
 
 		// Update max attempts to 1000.
 		resp, err := env.FrontendClient().UpdateActivityExecutionOptions(ctx, &workflowservice.UpdateActivityExecutionOptionsRequest{
@@ -714,7 +713,7 @@ func (s *ActivityAPIUpdateSuite) TestExecutionOptions() {
 			s.NoError(err)
 			s.Len(description.PendingActivities, 1)
 			s.Equal(int32(1000), description.PendingActivities[0].GetActivityOptions().GetRetryPolicy().GetMaximumAttempts())
-		}, 3*time.Second, await.Poll(200*time.Millisecond))
+		}, 3*time.Second, 200*time.Millisecond)
 
 		// Reset to original options.
 		resp, err = env.FrontendClient().UpdateActivityExecutionOptions(ctx, &workflowservice.UpdateActivityExecutionOptionsRequest{
@@ -732,7 +731,7 @@ func (s *ActivityAPIUpdateSuite) TestExecutionOptions() {
 			s.NoError(err)
 			s.Len(description.PendingActivities, 1)
 			s.Equal(int32(defaultMaximumAttempts), description.PendingActivities[0].GetActivityOptions().GetRetryPolicy().GetMaximumAttempts())
-		}, 3*time.Second, await.Poll(200*time.Millisecond))
+		}, 3*time.Second, 200*time.Millisecond)
 
 		// Update retry interval to unblock the second attempt.
 		resp, err = env.FrontendClient().UpdateActivityExecutionOptions(ctx, &workflowservice.UpdateActivityExecutionOptionsRequest{
@@ -762,7 +761,7 @@ func (s *ActivityAPIUpdateSuite) TestExecutionOptions() {
 			s.NoError(err)
 			s.Empty(description.GetPendingActivities())
 			s.Equal(int32(2), startedActivityCount.Load())
-		}, 3*time.Second, await.Poll(100*time.Millisecond))
+		}, 3*time.Second, 100*time.Millisecond)
 
 		var out string
 		err = workflowRun.Get(ctx, &out)

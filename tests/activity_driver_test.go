@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	enumspb "go.temporal.io/api/enums/v1"
 	"go.temporal.io/server/chasm/lib/activity/model"
-	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/common/testing/testcontext"
 )
@@ -34,7 +33,7 @@ func (s *activityParityTestSuite) TestDriversRecognizeTimeoutObservedBeforeWait(
 			got = timeoutInfo(s.AssertionT())
 			s.Equal(enumspb.TIMEOUT_TYPE_START_TO_CLOSE, got.timeout)
 			s.Equal(int32(2), got.attempt)
-		}, cfg.StartToClose+activityDriverTimerMargin, await.Poll(activityDriverPollInterval))
+		}, cfg.StartToClose+activityDriverTimerMargin, activityDriverPollInterval)
 	}
 
 	s.Run("WorkflowActivity", func(s *activityParityTestSuite) {

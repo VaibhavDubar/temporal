@@ -30,7 +30,6 @@ import (
 	"go.temporal.io/server/chasm"
 	"go.temporal.io/server/common/dynamicconfig"
 	"go.temporal.io/server/common/searchattribute/sadefs"
-	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/common/tqid"
 	"go.temporal.io/server/common/worker_versioning"
@@ -2879,7 +2878,7 @@ func (s *VersioningIntegSuite) waitForWorkflowTaskFailedCause(
 			}
 		}
 		s.Failf("WorkflowTaskFailed event not found", "cause: %v", cause)
-	}, 10*time.Second, await.Poll(500*time.Millisecond))
+	}, 10*time.Second, 500*time.Millisecond)
 }
 
 func (s *VersioningIntegSuite) TestDispatchQueryOld() {
@@ -3594,7 +3593,7 @@ func (s *VersioningIntegSuite) dispatchCron(
 			return runs1.Load() >= int32(3)
 		},
 		6*time.Second,
-		await.Poll(100*time.Millisecond),
+		100*time.Millisecond,
 	)
 
 	if newVersioning {
@@ -3632,7 +3631,7 @@ func (s *VersioningIntegSuite) dispatchCron(
 			return runs2.Load() >= int32(3)
 		},
 		3500*time.Millisecond,
-		await.Poll(100*time.Millisecond),
+		100*time.Millisecond,
 	)
 	w2.Stop() // stop w2, because appending to runIDs2 while reading from it to validate causes a race
 	s.Zero(runs11.Load())
@@ -3999,7 +3998,7 @@ func (s *VersioningIntegSuite) TestDescribeTaskQueueEnhanced_Versioned_Reachabil
 		})
 		s.NoError(err)
 		s.Positive(resp.GetCount())
-	}, 5*time.Second, await.Poll(500*time.Millisecond))
+	}, 5*time.Second, 500*time.Millisecond)
 
 	// 3. Commit a different build id --> A should now only be reachable via visibility query
 	s.commitBuildID(env, tq, "B", true, s.getVersioningRules(env, tq).GetConflictToken(), true)
@@ -4017,7 +4016,7 @@ func (s *VersioningIntegSuite) TestDescribeTaskQueueEnhanced_Versioned_Reachabil
 		return s.checkBuildIDReachability(env, tq, &taskqueuepb.TaskQueueVersionSelection{BuildIds: []string{"A"}}, map[string]enumspb.BuildIdTaskReachability{
 			"A": enumspb.BUILD_ID_TASK_REACHABILITY_CLOSED_WORKFLOWS_ONLY, // closed_only by visibility db (after TTL)
 		})
-	}, 5*time.Second, await.Poll(50*time.Millisecond))
+	}, 5*time.Second, 50*time.Millisecond)
 }
 
 func (s *VersioningIntegSuite) TestDescribeTaskQueueEnhanced_Versioned_BasicReachability() {
@@ -4066,7 +4065,7 @@ func (s *VersioningIntegSuite) TestDescribeTaskQueueEnhanced_Versioned_BasicReac
 		})
 		s.NoError(err)
 		s.Positive(resp.GetCount())
-	}, 3*time.Second, await.Poll(500*time.Millisecond))
+	}, 3*time.Second, 500*time.Millisecond)
 
 	// commit a different build ID --> A should now only be reachable via visibility query, B reachable as default
 	s.commitBuildID(env, tq, "B", true, s.getVersioningRules(env, tq).GetConflictToken(), true)
@@ -4087,7 +4086,7 @@ func (s *VersioningIntegSuite) TestDescribeTaskQueueEnhanced_Versioned_BasicReac
 			"A": enumspb.BUILD_ID_TASK_REACHABILITY_CLOSED_WORKFLOWS_ONLY, // closed_only by visibility db (after TTL)
 			"B": enumspb.BUILD_ID_TASK_REACHABILITY_REACHABLE,             // reachable by default assignment rule
 		}))
-	}, 5*time.Second, await.Poll(500*time.Millisecond))
+	}, 5*time.Second, 500*time.Millisecond)
 }
 
 func (s *VersioningIntegSuite) TestDescribeTaskQueueEnhanced_Unversioned() {
@@ -4142,7 +4141,7 @@ func (s *VersioningIntegSuite) TestDescribeTaskQueueEnhanced_Unversioned() {
 		}
 
 		s.Equal(workerN, foundN)
-	}, 3*time.Second, await.Poll(500*time.Millisecond))
+	}, 3*time.Second, 500*time.Millisecond)
 }
 
 func (s *VersioningIntegSuite) TestDescribeTaskQueueEnhanced_ReportFlags() {
@@ -4189,7 +4188,7 @@ func (s *VersioningIntegSuite) TestDescribeTaskQueueEnhanced_ReportFlags() {
 			}
 		}
 		s.True(foundPoller)
-	}, 3*time.Second, await.Poll(500*time.Millisecond))
+	}, 3*time.Second, 500*time.Millisecond)
 
 	// ask for reachability only
 	resp, err := env.FrontendClient().DescribeTaskQueue(s.Context(), &workflowservice.DescribeTaskQueueRequest{
@@ -4324,7 +4323,7 @@ func (s *VersioningIntegSuite) TestDescribeTaskQueueLegacy_VersionSets() {
 		s.False(havePoller(v1))
 		s.True(havePoller(v11))
 		s.True(havePoller(v2))
-	}, 3*time.Second, await.Poll(500*time.Millisecond))
+	}, 3*time.Second, 500*time.Millisecond)
 }
 
 func (s *VersioningIntegSuite) TestDescribeWorkflowExecution() {
@@ -4370,7 +4369,7 @@ func (s *VersioningIntegSuite) TestDescribeWorkflowExecution() {
 		s.NoError(err)
 		//nolint:staticcheck // SA1019: this test covers legacy build-ID versioning.
 		s.Equal(v1, resp.GetWorkflowExecutionInfo().GetMostRecentWorkerVersionStamp().GetBuildId())
-	}, 5*time.Second, await.Poll(500*time.Millisecond))
+	}, 5*time.Second, 500*time.Millisecond)
 
 	// now register v11 as newer compatible with v1
 	s.addCompatibleBuildID(env, tq, v11, v1, false)
@@ -4399,7 +4398,7 @@ func (s *VersioningIntegSuite) TestDescribeWorkflowExecution() {
 		s.NoError(err)
 		//nolint:staticcheck // SA1019: this test covers legacy build-ID versioning.
 		s.Equal(v11, resp.GetWorkflowExecutionInfo().GetMostRecentWorkerVersionStamp().GetBuildId())
-	}, 5*time.Second, await.Poll(500*time.Millisecond))
+	}, 5*time.Second, 500*time.Millisecond)
 
 	// unblock. it should complete
 	s.NoError(env.SdkClient().SignalWorkflow(s.Context(), run.GetID(), "", "wait", nil))
@@ -5006,7 +5005,7 @@ func (s *VersioningIntegSuite) waitForPropagation(
 			}
 		}
 		s.Empty(remaining)
-	}, 10*time.Second, await.Poll(500*time.Millisecond))
+	}, 10*time.Second, 500*time.Millisecond)
 }
 
 func (s *VersioningIntegSuite) unloadTaskQueue(
@@ -5060,7 +5059,7 @@ func (s *VersioningIntegSuite) waitForWorkflowBuildID(
 			return dw.GetWorkflowExecutionInfo().GetAssignedBuildId() == buildID //nolint:staticcheck
 		},
 		10*time.Second,
-		await.Poll(100*time.Millisecond),
+		100*time.Millisecond,
 	)
 }
 

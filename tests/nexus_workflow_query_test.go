@@ -15,7 +15,6 @@ import (
 	"go.temporal.io/sdk/workflow"
 	"go.temporal.io/server/common/nexus/nexustest"
 	"go.temporal.io/server/common/payloads"
-	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/protorequire"
 	"go.temporal.io/server/tests/testcore"
 )
@@ -110,7 +109,7 @@ func (s *NexusWorkflowTestSuite) TestNexusOperationBackedByQuery(chasmEnabled bo
 					s.Equal(enumspb.NEXUS_OPERATION_EXECUTION_STATUS_COMPLETED, descResp.GetInfo().GetStatus())
 					s.NoError(payloads.Decode(&commonpb.Payloads{Payloads: []*commonpb.Payload{descResp.GetResult()}}, &result))
 					links = descResp.GetInfo().GetLinks()
-				}, 5*time.Second, await.Poll(100*time.Millisecond))
+				}, 5*time.Second, 100*time.Millisecond)
 			} else {
 				callerRun, err := env.SdkClient().ExecuteWorkflow(
 					ctx,

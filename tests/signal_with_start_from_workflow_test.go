@@ -22,7 +22,6 @@ import (
 	commonnexus "go.temporal.io/server/common/nexus"
 	"go.temporal.io/server/common/payloads"
 	sdkconverter "go.temporal.io/server/common/sdk"
-	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/tests/testcore"
 	"google.golang.org/protobuf/types/known/durationpb"
@@ -919,5 +918,5 @@ func (s *SignalWithStartFromWorkflowTestSuite) TestStartDelay() {
 		})
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_RUNNING, desc.WorkflowExecutionInfo.Status)
-	}, startDelay+5*time.Second, await.Poll(200*time.Millisecond))
+	}, startDelay+5*time.Second, 200*time.Millisecond)
 }

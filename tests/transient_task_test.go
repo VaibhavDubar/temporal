@@ -16,7 +16,6 @@ import (
 	"go.temporal.io/server/common/dynamicconfig"
 	"go.temporal.io/server/common/log/tag"
 	"go.temporal.io/server/common/payloads"
-	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/tests/testcore"
 	"google.golang.org/protobuf/types/known/durationpb"
@@ -294,7 +293,7 @@ func (s *TransientTaskSuite) TestTransientWorkflowTaskHistorySize() {
 		// Look for WorkflowTaskTimedOut event (should be event 21)
 		s.True(hasEventType(events, enumspb.EVENT_TYPE_WORKFLOW_TASK_TIMED_OUT),
 			"Expected WorkflowTaskTimedOut event not found in history")
-	}, 15*time.Second, await.Poll(500*time.Millisecond))
+	}, 15*time.Second, 500*time.Millisecond)
 
 	// stage 5: process task after timeout and complete workflow
 	_, err = poller.PollAndProcessWorkflowTask(testcore.WithNoDumpCommands, testcore.WithRetries(3))

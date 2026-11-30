@@ -26,6 +26,20 @@ func (s *Suite[T]) InitAssertions() {
 	s.HistoryRequire = historyrequire.New(s.AssertionT())
 }
 
+// Await retries fn on assertion failure until timeout, polling every interval.
+// A non-positive interval selects the default.
+func (s *Suite[T]) Await(fn func(T), timeout, interval time.Duration) {
+	s.T().Helper()
+	s.Suite.Await(fn, timeout, await.Poll(interval))
+}
+
+// AwaitTrue retries fn until it returns true or timeout expires, polling every interval.
+// A non-positive interval selects the default.
+func (s *Suite[T]) AwaitTrue(fn func() bool, timeout, interval time.Duration) {
+	s.T().Helper()
+	s.Suite.AwaitTrue(fn, timeout, await.Poll(interval))
+}
+
 func WithContext(ctx context.Context, scope Scope) Scope {
 	return parallelsuite.WithContext(ctx, scope)
 }

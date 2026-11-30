@@ -17,7 +17,6 @@ import (
 	"go.temporal.io/server/common/log"
 	commonnexus "go.temporal.io/server/common/nexus"
 	"go.temporal.io/server/common/nexus/nexustest"
-	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/common/testing/protorequire"
 	"go.temporal.io/server/tests/testcore"
@@ -349,7 +348,7 @@ func (s *NexusWorkflowTestSuite) assertSignalForwardLink(ctx context.Context, en
 			s.Equal(enumspb.NEXUS_OPERATION_EXECUTION_STATUS_COMPLETED, descResp.GetInfo().GetStatus())
 			s.Len(descResp.GetInfo().GetLinks(), 1)
 			protorequire.ProtoEqual(s.T(), wantLink, descResp.GetInfo().GetLinks()[0])
-		}, 5*time.Second, await.Poll(100*time.Millisecond))
+		}, 5*time.Second, 100*time.Millisecond)
 		return
 	}
 	s.NoError(caller.workflowRun.Get(ctx, nil))
@@ -369,7 +368,7 @@ func (s *NexusWorkflowTestSuite) signalRunID(ctx context.Context, env *NexusTest
 			s.Len(descResp.GetInfo().GetLinks(), 1)
 			runID = descResp.GetInfo().GetLinks()[0].GetWorkflowEvent().GetRunId()
 			s.NotEmpty(runID)
-		}, 5*time.Second, await.Poll(100*time.Millisecond))
+		}, 5*time.Second, 100*time.Millisecond)
 		return runID
 	}
 	var handlerRunID string
@@ -412,7 +411,7 @@ func (s *NexusWorkflowTestSuite) resetHandlerWorkflowAfterSignal(
 			}
 		}
 		s.Positive(workflowTaskCompletedEventID, "expected WorkflowTaskCompleted after signal")
-	}, 5*time.Second, await.Poll(100*time.Millisecond))
+	}, 5*time.Second, 100*time.Millisecond)
 	resetResp, err := env.FrontendClient().ResetWorkflowExecution(ctx, &workflowservice.ResetWorkflowExecutionRequest{
 		Namespace:                 env.Namespace().String(),
 		WorkflowExecution:         &commonpb.WorkflowExecution{WorkflowId: handlerRun.GetID(), RunId: handlerRun.GetRunID()},
