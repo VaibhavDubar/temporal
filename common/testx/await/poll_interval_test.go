@@ -90,7 +90,7 @@ func (s *pollIntervalSuite) TestAtMostOneIntervalIsAccepted() {
 
 // TestPollIntervalEnvVar is not part of the suite because t.Setenv forbids parallel tests.
 func TestPollIntervalEnvVar(t *testing.T) {
-	t.Setenv("TEMPORAL_AWAIT_POLL_INTERVAL", "30ms")
+	t.Setenv("AWAIT_POLL_INTERVAL", "30ms")
 	synctest.Test(t, func(t *testing.T) {
 		var times []time.Time
 		tb := newRecordingTB()
