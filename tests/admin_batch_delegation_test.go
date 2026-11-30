@@ -90,7 +90,7 @@ func (s *AdminBatchDelegationTestSuite) awaitVisibilityCount(
 		})
 		s.NoError(err)
 		s.Equal(expected, resp.GetCount())
-	}, 20*time.Second, 500*time.Millisecond)
+	}, 20*time.Second)
 }
 
 func (s *AdminBatchDelegationTestSuite) awaitActivityVisibilityCount(
@@ -106,7 +106,7 @@ func (s *AdminBatchDelegationTestSuite) awaitActivityVisibilityCount(
 		})
 		s.NoError(err)
 		s.Equal(expected, resp.GetCount())
-	}, 20*time.Second, 500*time.Millisecond)
+	}, 20*time.Second)
 }
 
 // TestTdbgBatchTerminate_RunsInSystemNamespaceAgainstTargetNamespace is the case the feature
@@ -150,7 +150,7 @@ func (s *AdminBatchDelegationTestSuite) TestTdbgBatchTerminate_RunsInSystemNames
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED, resp.GetWorkflowExecutionInfo().GetStatus())
 		s.Equal(primitives.PerNSWorkerTaskQueue, resp.GetExecutionConfig().GetTaskQueue().GetName())
-	}, 60*time.Second, time.Second)
+	}, 60*time.Second)
 
 	_, err := env.FrontendClient().DescribeWorkflowExecution(s.Context(), &workflowservice.DescribeWorkflowExecutionRequest{
 		Namespace: ns,
@@ -231,7 +231,7 @@ func (s *AdminBatchDelegationTestSuite) TestTdbgBatchDelete_RunsInSystemNamespac
 		})
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED, resp.GetWorkflowExecutionInfo().GetStatus())
-	}, 60*time.Second, time.Second)
+	}, 60*time.Second)
 
 	for _, execution := range executions {
 		s.Await(func(s *AdminBatchDelegationTestSuite) {
@@ -241,7 +241,7 @@ func (s *AdminBatchDelegationTestSuite) TestTdbgBatchDelete_RunsInSystemNamespac
 			})
 			var notFound *serviceerror.NotFound
 			s.ErrorAs(err, &notFound)
-		}, 20*time.Second, 500*time.Millisecond)
+		}, 20*time.Second)
 	}
 	s.awaitVisibilityCount(env, ns, query, 0)
 
@@ -318,7 +318,7 @@ func (s *AdminBatchDelegationTestSuite) TestTdbgBatchDeleteActivities_RunsInSyst
 		})
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED, resp.GetWorkflowExecutionInfo().GetStatus())
-	}, 60*time.Second, time.Second)
+	}, 60*time.Second)
 
 	for _, activity := range activities {
 		env.eventuallyDeleted(s.Context(), s.T(), activity.activityID, activity.runID)

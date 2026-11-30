@@ -420,7 +420,7 @@ func (s *Versioning3Suite) TestSearchByUsedVersion() {
 		})
 		s.NoError(err)
 		s.Len(wfs.Executions, 1)
-	}, 5*time.Second, 200*time.Millisecond)
+	}, 5*time.Second)
 }
 
 func (s *Versioning3Suite) TestUnpinnedWorkflow_SuccessfulUpdate_TransitionsToNewDeployment() {
@@ -714,7 +714,7 @@ func (s *Versioning3Suite) testWorkflowRetry(behavior workflow.VersioningBehavio
 			desc, err := env.SdkClient().DescribeWorkflow(s.Context(), wfIDOfRetryingWF, run0.GetRunID())
 			s.NoError(err)
 			s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_CONTINUED_AS_NEW, desc.Status)
-		}, 5*time.Second, 500*time.Millisecond)
+		}, 5*time.Second)
 	}
 
 	// wait for workflow to progress on v1 (activity completed and waiting for signal)
@@ -723,7 +723,7 @@ func (s *Versioning3Suite) testWorkflowRetry(behavior workflow.VersioningBehavio
 		s.NoError(err)
 		// Check if workflow is running on v1
 		s.Equal(tv1.BuildID(), desc.GetWorkflowExecutionInfo().GetVersioningInfo().GetDeploymentVersion().GetBuildId())
-	}, 5*time.Second, 500*time.Millisecond)
+	}, 5*time.Second)
 
 	// get run ID of first run of the workflow before it fails
 	if retryOfChild {
@@ -733,7 +733,7 @@ func (s *Versioning3Suite) testWorkflowRetry(behavior workflow.VersioningBehavio
 			desc, err := env.SdkClient().DescribeWorkflow(s.Context(), wfIDOfRetryingWF, "")
 			s.NoError(err)
 			runIDBeforeRetry = desc.WorkflowExecution.RunID
-		}, 5*time.Second, 500*time.Millisecond)
+		}, 5*time.Second)
 	} else if retryOfCaN {
 		// get the next run in the continue-as-new chain
 		s.Await(func(s *Versioning3Suite) {
@@ -743,7 +743,7 @@ func (s *Versioning3Suite) testWorkflowRetry(behavior workflow.VersioningBehavio
 			// confirm that it's a new run
 			s.NotEqual(run0.GetRunID(), caNRunID)
 			runIDBeforeRetry = caNRunID
-		}, 5*time.Second, 500*time.Millisecond)
+		}, 5*time.Second)
 	}
 
 	// Set v2 to current and propagate to all task queue partitions
@@ -758,7 +758,7 @@ func (s *Versioning3Suite) testWorkflowRetry(behavior workflow.VersioningBehavio
 		desc, err := env.SdkClient().DescribeWorkflow(s.Context(), wfIDOfRetryingWF, runIDBeforeRetry)
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_FAILED, desc.Status)
-	}, 5*time.Second, 500*time.Millisecond)
+	}, 5*time.Second)
 
 	// get the execution info of the next run in the retry chain, wait for next run to start
 	var secondRunID string
@@ -768,7 +768,7 @@ func (s *Versioning3Suite) testWorkflowRetry(behavior workflow.VersioningBehavio
 		secondRunID = secondRunResp.WorkflowExecution.RunID
 		// confirm that it's a new run
 		s.NotEqual(runIDBeforeRetry, secondRunID)
-	}, 5*time.Second, 500*time.Millisecond)
+	}, 5*time.Second)
 
 	// confirm that the second run eventually gets auto-upgrade behavior and runs on version 2 (no inherit)
 	s.Await(func(s *Versioning3Suite) {
@@ -794,7 +794,7 @@ func (s *Versioning3Suite) testWorkflowRetry(behavior workflow.VersioningBehavio
 			s.Equal(tv2.BuildID(), secondRunResp.GetWorkflowExecutionInfo().GetVersioningInfo().GetDeploymentVersion().GetBuildId())
 		default:
 		}
-	}, 5*time.Second, 500*time.Millisecond)
+	}, 5*time.Second)
 }
 
 func (s *Versioning3Suite) testUnpinnedWorkflowWithRamp(env *VersioningTestEnv, toUnversioned bool) {
@@ -1084,7 +1084,7 @@ func (s *Versioning3Suite) testDoubleTransition(unversionedSrc bool, signal bool
 		)
 		s.NoError(err)
 		s.Equal(tv2.DeploymentVersionTransition(), dwf.WorkflowExecutionInfo.GetVersioningInfo().GetVersionTransition())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Back to sourceV
 	if unversionedSrc {
@@ -2918,7 +2918,7 @@ func (s *Versioning3Suite) TestPinnedCaN_UseRampingVersionOnCaN_ChildDoesNotInhe
 				}
 			}
 			s.True(foundStartedEvent)
-		}, 5*time.Second, 50*time.Millisecond)
+		}, 5*time.Second)
 	})
 }
 
@@ -3515,7 +3515,7 @@ func (s *Versioning3Suite) TestAutoUpgradeWorkflows_NoBouncingBetweenVersions() 
 	// Verify that the workflow is running on v1
 	s.Await(func(s *Versioning3Suite) {
 		env.verifyWorkflowVersioning(s, tv1, vbUnpinned, tv1.Deployment(), nil, nil)
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Start v0 workers to ensure they never receive a task
 	idlePollerCtx, idlePollerCancel := context.WithTimeout(s.Context(), 10*time.Second)
@@ -3583,7 +3583,7 @@ func (s *Versioning3Suite) TestWorkflowTQLags_DependentActivityStartsTransition(
 	// Verify that the workflow is running on v1.
 	s.Await(func(s *Versioning3Suite) {
 		env.verifyWorkflowVersioning(s, tv0, vbUnpinned, tv0.Deployment(), nil, nil)
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Update the userData for the activity TQ by setting the current version to v1.
 	env.syncTaskQueueDeploymentDataWithRoutingConfig(s, tv1, &deploymentpb.RoutingConfig{
@@ -3621,7 +3621,7 @@ func (s *Versioning3Suite) TestWorkflowTQLags_DependentActivityStartsTransition(
 	// Verify that the workflow is running on v1.
 	s.Await(func(s *Versioning3Suite) {
 		env.verifyWorkflowVersioning(s, tv0, vbUnpinned, tv1.Deployment(), nil, nil)
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 }
 
 func (s *Versioning3Suite) TestActivityTQLags_DependentActivityCompletesOnTheNewVersion() {
@@ -3674,7 +3674,7 @@ func (s *Versioning3Suite) TestActivityTQLags_DependentActivityCompletesOnTheNew
 	// Verify that the workflow is running on v0.
 	s.Await(func(s *Versioning3Suite) {
 		env.verifyWorkflowVersioning(s, tv0, vbUnpinned, tv0.Deployment(), nil, nil)
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Update the userData for the workflow TQ *only* by setting the current version to v1
 	env.updateTaskQueueDeploymentDataWithRoutingConfig(s, tv1, &deploymentpb.RoutingConfig{
@@ -3716,7 +3716,7 @@ func (s *Versioning3Suite) TestActivityTQLags_DependentActivityCompletesOnTheNew
 	// Verify that the workflow is still running on v1.
 	s.Await(func(s *Versioning3Suite) {
 		env.verifyWorkflowVersioning(s, tv1, vbUnpinned, tv1.Deployment(), nil, nil)
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 }
 
 // This is technically tested already by TestChildWorkflowInheritance_UnpinnedParent. However,
@@ -3794,7 +3794,7 @@ func (s *Versioning3Suite) TestChildStartsWithParentRevision_SameTQ_TQAhead() {
 		// Verify that the child workflow started and completed on the v1 worker
 		s.Equal(tv2.BuildID(), execInfo.GetVersioningInfo().GetDeploymentVersion().GetBuildId())
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED, execInfo.GetStatus())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Verify that the parent workflow completed successfully. This shall only be possible if the child workflow
 	// started and completed on the v2 worker.
@@ -3894,7 +3894,7 @@ func (s *Versioning3Suite) TestChildStartsWithParentRevision_SameTQ_TQLags() {
 		desc, err := env.SdkClient().DescribeWorkflowExecution(s.Context(), tvParent.WorkflowID(), "")
 		s.NoError(err)
 		s.Equal(tvParent.BuildID(), desc.GetWorkflowExecutionInfo().GetVersioningInfo().GetDeploymentVersion().GetBuildId())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Roll back the child TQ routing-config revision to simulate Routing Config lag in matching partitions (set v0 as current with older revision)
 	tv0Child := tvChild.WithBuildIDNumber(0)
@@ -3917,7 +3917,7 @@ func (s *Versioning3Suite) TestChildStartsWithParentRevision_SameTQ_TQLags() {
 		// Verify that the child workflow started and completed on the v1 worker
 		s.Equal(tvChild.BuildID(), execInfo.GetVersioningInfo().GetDeploymentVersion().GetBuildId())
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED, execInfo.GetStatus())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Verify that the parent workflow completed successfully. This shall only be possible if the child workflow
 	// started and completed on the v1 worker.
@@ -3996,7 +3996,7 @@ func (s *Versioning3Suite) TestChildStartsWithNoInheritedAutoUpgradeInfo_CrossTQ
 
 		// Verify that the new run starts on the v1 worker
 		s.Equal(tvChild.BuildID(), execInfo.GetVersioningInfo().GetDeploymentVersion().GetBuildId())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Verify that the parent workflow completed successfully.
 	// This shall only be possible if the child workflow started on it's worker and completed.
@@ -4046,7 +4046,7 @@ func (s *Versioning3Suite) TestContinueAsNewOfAutoUpgradeWorkflow_RevisionNumber
 		desc, err := env.SdkClient().DescribeWorkflowExecution(s.Context(), tv1.WorkflowID(), "")
 		s.NoError(err)
 		s.Equal(tv1.BuildID(), desc.GetWorkflowExecutionInfo().GetVersioningInfo().GetDeploymentVersion().GetBuildId())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Rollback the TaskQueueUserData to simulate task queue partition lag
 	tv0 := tv1.WithBuildIDNumber(0)
@@ -4073,7 +4073,7 @@ func (s *Versioning3Suite) TestContinueAsNewOfAutoUpgradeWorkflow_RevisionNumber
 
 		// Verify that the new run starts on the v1 worker
 		s.Equal(tv1.BuildID(), execInfo.GetVersioningInfo().GetDeploymentVersion().GetBuildId())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Verify that the workflow completed successfully on v1
 	var result string
@@ -4212,7 +4212,7 @@ func (s *Versioning3Suite) testRetryNoBounceBack(env *VersioningTestEnv, testCon
 			s.NoError(err)
 			runIDBeforeRetry = desc.GetWorkflowExecutionInfo().GetExecution().GetRunId()
 			s.Equal(tv1.BuildID(), desc.GetWorkflowExecutionInfo().GetVersioningInfo().GetDeploymentVersion().GetBuildId())
-		}, 10*time.Second, 500*time.Millisecond)
+		}, 10*time.Second)
 
 		wfID = childWorkflowID
 	} else {
@@ -4241,7 +4241,7 @@ func (s *Versioning3Suite) testRetryNoBounceBack(env *VersioningTestEnv, testCon
 				runIDBeforeRetry = desc.GetWorkflowExecutionInfo().GetExecution().GetRunId()
 				s.NotEqual(run0.GetRunID(), runIDBeforeRetry)
 				s.Equal(tv1.BuildID(), desc.GetWorkflowExecutionInfo().GetVersioningInfo().GetDeploymentVersion().GetBuildId())
-			}, 10*time.Second, 500*time.Millisecond)
+			}, 10*time.Second)
 		} else {
 			runIDBeforeRetry = run0.GetRunID()
 			// Ensure initial run is executing on v1.
@@ -4249,7 +4249,7 @@ func (s *Versioning3Suite) testRetryNoBounceBack(env *VersioningTestEnv, testCon
 				desc, err := env.SdkClient().DescribeWorkflowExecution(s.Context(), wfID, runIDBeforeRetry)
 				s.NoError(err)
 				s.Equal(tv1.BuildID(), desc.GetWorkflowExecutionInfo().GetVersioningInfo().GetDeploymentVersion().GetBuildId())
-			}, 10*time.Second, 500*time.Millisecond)
+			}, 10*time.Second)
 		}
 	}
 
@@ -4273,7 +4273,7 @@ func (s *Versioning3Suite) testRetryNoBounceBack(env *VersioningTestEnv, testCon
 		current, currentRevisionNumber, _, _, _, _, _, _ := worker_versioning.CalculateTaskQueueVersioningInfo(ms.GetUserData().GetData().GetPerType()[int32(tqTypeWf)].GetDeploymentData())
 		s.Equal(tv0.DeploymentVersion().GetBuildId(), current.GetBuildId())
 		s.Equal(int64(0), currentRevisionNumber)
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Trigger failure of the run to cause retry.
 	s.NoError(env.SdkClient().SignalWorkflow(s.Context(), wfID, runIDBeforeRetry, "proceed", nil))
@@ -4283,7 +4283,7 @@ func (s *Versioning3Suite) testRetryNoBounceBack(env *VersioningTestEnv, testCon
 		desc, err := env.SdkClient().DescribeWorkflow(s.Context(), wfID, runIDBeforeRetry)
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_FAILED, desc.Status)
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Verify that retry run is still on v1 (didn't bounce back to v0)
 	s.Await(func(s *Versioning3Suite) {
@@ -4293,7 +4293,7 @@ func (s *Versioning3Suite) testRetryNoBounceBack(env *VersioningTestEnv, testCon
 		s.NotEqual(runIDBeforeRetry, desc.GetWorkflowExecutionInfo().GetExecution().GetRunId())
 		// Verify workflow (parent or child) is still on v1
 		s.Equal(tv1.BuildID(), desc.GetWorkflowExecutionInfo().GetVersioningInfo().GetDeploymentVersion().GetBuildId())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 }
 
@@ -4336,7 +4336,7 @@ func (s *Versioning3Suite) TestCheckTaskQueueVersionMembership() {
 		})
 		s.NoError(err)
 		s.False(resp.GetIsMember()) // the check should pass if no version is present
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Start v1 worker which shall register the version in the task queue
 	w1 := worker.New(env.SdkClient(), tv1.TaskQueue().GetName(), worker.Options{
@@ -4358,7 +4358,7 @@ func (s *Versioning3Suite) TestCheckTaskQueueVersionMembership() {
 		})
 		s.NoError(err)
 		s.True(resp.GetIsMember())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 }
 
 // TestMaxVersionsInTaskQueue tests that polling from a task queue with too many
@@ -4522,10 +4522,10 @@ func (s *Versioning3Suite) TestActivityRetryAutoUpgradeDuringBackoff() {
 		desc, err := env.SdkClient().DescribeWorkflowExecution(s.Context(), run.GetID(), "")
 		s.NoError(err)
 		s.Equal(tv1.BuildID(), desc.GetWorkflowExecutionInfo().GetVersioningInfo().GetDeploymentVersion().GetBuildId())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Wait for first activity attempt to fail (should be on v1)
-	s.AwaitTrue(func() bool { return v1AttemptCount.Load() == 1 }, 10*time.Second, 100*time.Millisecond)
+	s.AwaitTrue(func() bool { return v1AttemptCount.Load() == 1 }, 10*time.Second)
 
 	// Now the activity is in retry backoff. Change the current deployment to v2
 	// while the activity is waiting to retry.
@@ -5089,7 +5089,7 @@ func (s *Versioning3Suite) TestPinnedCaN_ResetByBuildIDAfterRollback() {
 		})
 		s.NoError(err)
 		s.Len(resp.GetExecutions(), 1)
-	}, 10*time.Second, 200*time.Millisecond)
+	}, 10*time.Second)
 
 	setCurrentVersion(tv1, tv2)
 
@@ -5118,7 +5118,7 @@ func (s *Versioning3Suite) TestPinnedCaN_ResetByBuildIDAfterRollback() {
 		})
 		s.NoError(err)
 		s.Equal(enumspb.BATCH_OPERATION_STATE_COMPLETED, resp.GetState())
-	}, 20*time.Second, 500*time.Millisecond)
+	}, 20*time.Second)
 
 	var resetRunID string
 	env.pollWftAndHandle(s, tv1, false, nil,
@@ -5811,7 +5811,7 @@ func (s *Versioning3Suite) TestRetryOfDeclinedCaN_SignalsOnNewTarget() {
 		desc, err := env.SdkClient().DescribeWorkflowExecution(s.Context(), wfID, run0.GetRunID())
 		s.NoError(err)
 		s.Equal(tv1.BuildID(), desc.GetWorkflowExecutionInfo().GetVersioningInfo().GetDeploymentVersion().GetBuildId())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Set v2 as current, signal workflow to CaN without AU (decline upgrade).
 	env.pollUntilRegistered(s, tv2)
@@ -5827,7 +5827,7 @@ func (s *Versioning3Suite) TestRetryOfDeclinedCaN_SignalsOnNewTarget() {
 		canRunID = desc.GetWorkflowExecutionInfo().GetExecution().GetRunId()
 		s.NotEqual(run0.GetRunID(), canRunID)
 		s.Equal(tv1.BuildID(), desc.GetWorkflowExecutionInfo().GetVersioningInfo().GetDeploymentVersion().GetBuildId())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Signal CaN run to fail (triggers server retry). Target remains v2.
 	s.NoError(env.SdkClient().SignalWorkflow(s.Context(), wfID, canRunID, "proceed", nil))
@@ -5837,7 +5837,7 @@ func (s *Versioning3Suite) TestRetryOfDeclinedCaN_SignalsOnNewTarget() {
 		desc, err := env.SdkClient().DescribeWorkflow(s.Context(), wfID, canRunID)
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_FAILED, desc.Status)
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Wait for retry run to complete.
 	var retryRunID string
@@ -5847,7 +5847,7 @@ func (s *Versioning3Suite) TestRetryOfDeclinedCaN_SignalsOnNewTarget() {
 		retryRunID = desc.GetWorkflowExecutionInfo().GetExecution().GetRunId()
 		s.NotEqual(canRunID, retryRunID)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED, desc.GetWorkflowExecutionInfo().GetStatus())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	// Verify: retry run's WFT started should have targetDeploymentVersionChanged=false
 	// because OnStart=v2 (preserved from CaN decision) == target=v2 (still current).

@@ -162,7 +162,7 @@ func (s *AdminBatchRefreshWorkflowTasksTestSuite) TestTdbgRefreshTasks_StartsBat
 		})
 		s.NoError(err)
 		s.GreaterOrEqual(resp.GetCount(), int64(2))
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	jobID := uuid.NewString()
 	s.NoError(s.runTdbg(env,
@@ -208,7 +208,7 @@ func (s *AdminBatchRefreshWorkflowTasksTestSuite) TestTdbgRefreshTasks_StartsBat
 			workflowIDs = append(workflowIDs, execution.GetExecution().GetWorkflowId())
 		}
 		s.Contains(workflowIDs, batchWorkflowID)
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 }
 
 func (s *AdminBatchRefreshWorkflowTasksTestSuite) TestStartAdminBatchOperation_InvalidArgument_NoOperation() {

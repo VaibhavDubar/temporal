@@ -862,7 +862,7 @@ func requireWorkerDeploymentMetricTags(
 				}
 			}
 			s.True(hasExpectedTags, "expected %s with deployment %q and build ID %q", metricName, tv.DeploymentSeries(), tv.BuildID())
-		}, 5*time.Second, 50*time.Millisecond)
+		}, 5*time.Second)
 	}
 }
 

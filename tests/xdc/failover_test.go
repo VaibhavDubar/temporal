@@ -148,7 +148,7 @@ func (s *FunctionalClustersTestSuite) TestNamespaceFailover_ReplicationStateIsNo
 				resp.ReplicationConfig.State,
 			)
 		}
-	}, replicationWaitTime, replicationCheckInterval)
+	}, replicationWaitTime)
 }
 
 // TestNamespaceFailover_SetActiveClusterOnPassiveReplica covers the self-hosted to cloud migration
@@ -192,7 +192,7 @@ func (s *FunctionalClustersTestSuite) TestNamespaceFailover_SetActiveClusterOnPa
 			protorequire.ProtoEqual(t, before.GetNamespaceInfo(), after.GetNamespaceInfo())
 			protorequire.ProtoEqual(t, before.GetConfig(), after.GetConfig())
 		}
-	}, replicationWaitTime, replicationCheckInterval)
+	}, replicationWaitTime)
 }
 
 // TestNamespaceFailover_BacklogMetricsFollowNamespaceState guards against loaded task queue partitions
@@ -251,7 +251,7 @@ func (s *FunctionalClustersTestSuite) TestNamespaceFailover_BacklogMetricsFollow
 	await.Require(testcore.NewContext(), s.T(), func(t *await.T) {
 		requireBacklog(t, 0, numWorkflows, 0)
 		requireBacklog(t, 1, 0, numWorkflows)
-	}, 30*time.Second, 500*time.Millisecond)
+	}, 30*time.Second)
 
 	s.failover(namespace, 0, s.clusters[1].ClusterName(), 2)
 
@@ -261,7 +261,7 @@ func (s *FunctionalClustersTestSuite) TestNamespaceFailover_BacklogMetricsFollow
 		totals0, totals1 := backlogByState(0), backlogByState(1)
 		require.InDelta(t, 0, totals0[metrics.ActiveNamespaceStateTagValue], 0.1, "cluster 0 active backlog")
 		require.InDelta(t, 0, totals1[metrics.PassiveNamespaceStateTagValue], 0.1, "cluster 1 passive backlog")
-	}, 30*time.Second, 500*time.Millisecond)
+	}, 30*time.Second)
 
 	// Partitions reload with the new tag on their next access. Load each root partition directly, which
 	// also loads its child partitions.
@@ -283,7 +283,7 @@ func (s *FunctionalClustersTestSuite) TestNamespaceFailover_BacklogMetricsFollow
 	await.Require(testcore.NewContext(), s.T(), func(t *await.T) {
 		requireBacklog(t, 0, 0, numWorkflows)
 		requireBacklog(t, 1, numWorkflows, 0)
-	}, 30*time.Second, 500*time.Millisecond)
+	}, 30*time.Second)
 }
 
 func (s *FunctionalClustersTestSuite) TestSimpleWorkflowFailover() {
@@ -2246,7 +2246,7 @@ func (s *FunctionalClustersTestSuite) TestActivityHeartbeatFailover() {
 		require.NoError(t, payloads.Decode(heartbeatPayload, &heartbeatValue))
 		require.Equal(t, expectedHeartbeatValue, heartbeatValue)
 		require.Equal(t, enumspb.TIMEOUT_TYPE_HEARTBEAT, pendingActivities[0].GetLastFailure().GetTimeoutFailureInfo().GetTimeoutType())
-	}, replicationWaitTime, replicationCheckInterval)
+	}, replicationWaitTime)
 
 	// start worker1
 	worker1.RegisterWorkflow(testWorkflowFn)

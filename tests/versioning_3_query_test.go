@@ -106,7 +106,7 @@ func (s *Versioning3QuerySuite) testPinnedQueryDrainedVersion(env *VersioningTes
 		})
 		s.NoError(err)
 		s.Equal(enumspb.VERSION_DRAINAGE_STATUS_DRAINED, resp.GetWorkerDeploymentVersionInfo().GetDrainageInfo().GetStatus())
-	}, time.Second*10, time.Millisecond*1000)
+	}, time.Second*10)
 
 	if !pollersPresent {
 		// simulate the pollers going away, which should make the query fail as now the version is drained + has no pollers polling it
@@ -136,7 +136,7 @@ func (s *Versioning3QuerySuite) testPinnedQueryDrainedVersion(env *VersioningTes
 			})
 			s.NoError(err)
 			s.Equal(enumspb.WORKER_DEPLOYMENT_VERSION_STATUS_RAMPING, resp.GetWorkerDeploymentVersionInfo().GetStatus())
-		}, time.Second*10, time.Millisecond*1000)
+		}, time.Second*10)
 
 		// the ramping status is propagated to the task queues
 		env.waitForDeploymentDataPropagation(s, tv, versionStatusRamping, false, tqTypeWf)
@@ -171,7 +171,7 @@ func (s *Versioning3QuerySuite) testQueryWithPinnedOverride(env *VersioningTestE
 		})
 		s.NoError(err)
 		s.True(resp.GetIsMember())
-	}, 10*time.Second, 500*time.Millisecond)
+	}, 10*time.Second)
 
 	runID := env.startWorkflow(s, tv, tv.VersioningOverridePinned())
 

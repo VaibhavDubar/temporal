@@ -431,7 +431,7 @@ func (s *DLQSuite) executeDoomedWorkflow(env *dlqTestEnv) (sdkclient.WorkflowRun
 			}
 		}
 		require.Failf(t, "workflow task not found in DLQ", "run ID: %s", run.GetRunID())
-	}, 10*time.Second, 100*time.Millisecond)
+	}, 10*time.Second)
 
 	return run, found.MessageID
 }

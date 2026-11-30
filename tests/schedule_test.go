@@ -319,7 +319,7 @@ func completeRunningWorkflows(ctx context.Context, t *testing.T, env *testcore.T
 		})
 		require.NoError(at, err)
 		running = desc.GetInfo().GetRunningWorkflows()
-	}, awaitTimeout, pollInterval)
+	}, awaitTimeout)
 	for _, wf := range running {
 		_, err := env.FrontendClient().SignalWorkflowExecution(ctx, &workflowservice.SignalWorkflowExecutionRequest{
 			Namespace:         env.Namespace().String(),
@@ -541,7 +541,7 @@ func (s *ScheduleCHASMSuite) TestMaxSkipCapsScheduleTimeSkipping() {
 		s.False(tsi.GetEffectiveConfig().GetEnabled())
 		s.False(tsi.GetFastForwardInfo().GetHasCompleted())
 		s.True(tsi.GetCurrentTime().AsTime().Before(tsi.GetFastForwardInfo().GetTargetTime().AsTime()))
-	}, awaitTimeout, pollInterval)
+	}, awaitTimeout)
 }
 
 func testScheduleTimeSkippingWeekly(
@@ -625,7 +625,7 @@ func testScheduleTimeSkippingWeekly(
 		require.Equal(at, fastForwardID, timeSkippingInfo.GetFastForwardInfo().GetFastForwardId())
 		require.True(at, timeSkippingInfo.GetFastForwardInfo().GetHasCompleted())
 		require.False(at, timeSkippingInfo.GetCurrentTime().AsTime().Before(now.Add(fastForwardDuration)))
-	}, 10*time.Second, pollInterval)
+	}, 10*time.Second)
 	await.RequireTruef(t, func() bool {
 		return completed.Load() >= 4
 	}, 10*time.Second, pollInterval, "four weekly workflows should finish their one-day user timers")
@@ -758,7 +758,7 @@ func (s *ScheduleCHASMSuite) TestTimeSkippingFeatureDisabledWhileWorkflowRuns() 
 		s.NoError(err)
 		s.Len(desc.GetInfo().GetRunningWorkflows(), 1)
 		s.Equal(int32(1), started.Load())
-	}, awaitTimeout, pollInterval)
+	}, awaitTimeout)
 
 	patchSchedule(ctx, t, env, sid, &schedulepb.SchedulePatch{
 		TimeSkippingConfig: &commonpb.TimeSkippingConfig{
@@ -777,7 +777,7 @@ func (s *ScheduleCHASMSuite) TestTimeSkippingFeatureDisabledWhileWorkflowRuns() 
 		s.True(desc.GetInfo().GetTimeSkippingInfo().GetEffectiveConfig().GetEnabled())
 		s.Len(desc.GetInfo().GetRunningWorkflows(), 1)
 		s.Equal(int32(1), started.Load())
-	}, awaitTimeout, pollInterval)
+	}, awaitTimeout)
 
 	env.OverrideDynamicConfig(dynamicconfig.CHASMSchedulerTimeSkippingEnabled, false)
 	_, err := env.FrontendClient().PatchSchedule(ctx, &workflowservice.PatchScheduleRequest{
@@ -808,7 +808,7 @@ func (s *ScheduleCHASMSuite) TestTimeSkippingFeatureDisabledWhileWorkflowRuns() 
 		s.Zero(tsi.GetCurrentSessionSkipCount())
 		s.True(tsi.GetCurrentTime().AsTime().Before(firstTick))
 		s.Len(desc.GetInfo().GetRunningWorkflows(), 1)
-	}, awaitTimeout, pollInterval)
+	}, awaitTimeout)
 
 	require.Equal(t, 1, completeRunningWorkflows(ctx, t, env, sid))
 	s.Await(func(s *ScheduleCHASMSuite) {
@@ -821,7 +821,7 @@ func (s *ScheduleCHASMSuite) TestTimeSkippingFeatureDisabledWhileWorkflowRuns() 
 		s.True(desc.GetInfo().GetTimeSkippingInfo().GetEffectiveConfig().GetEnabled())
 		s.Zero(desc.GetInfo().GetTimeSkippingInfo().GetCurrentSessionSkipCount())
 		s.True(desc.GetInfo().GetTimeSkippingInfo().GetCurrentTime().AsTime().Before(firstTick))
-	}, awaitTimeout, pollInterval)
+	}, awaitTimeout)
 
 	env.OverrideDynamicConfig(dynamicconfig.CHASMSchedulerTimeSkippingEnabled, true)
 	fastForwardID := uuid.NewString()
@@ -846,7 +846,7 @@ func (s *ScheduleCHASMSuite) TestTimeSkippingFeatureDisabledWhileWorkflowRuns() 
 		s.True(tsi.GetFastForwardInfo().GetHasCompleted())
 		s.Positive(tsi.GetCurrentSessionSkipCount())
 		s.True(tsi.GetCurrentTime().AsTime().Before(firstTick))
-	}, awaitTimeout, pollInterval)
+	}, awaitTimeout)
 }
 
 func (s *ScheduleCHASMSuite) TestDescribeCatchupWindowAfterCreateAndUpdate() {
@@ -1573,7 +1573,7 @@ func (s *ScheduleSuite) TestDeletedScheduleOperations(chasmEnabled bool) {
 			ScheduleId: sid,
 		})
 		s.ErrorAs(descErr, &notFoundErr)
-	}, 10*time.Second, 200*time.Millisecond)
+	}, 10*time.Second)
 
 	// Update, Patch, and Delete behave differently across CHASM and V1,
 	// so they are not tested here. See TestScheduleUpdateAfterDelete.
@@ -1686,7 +1686,7 @@ func (s *ScheduleSuite) TestBasics(chasmEnabled bool) {
 	}
 
 	// sleep until we see two runs, plus a bit more to ensure that the second run has completed
-	s.AwaitTrue(func() bool { return atomic.LoadInt32(&runs) == 2 }, 15*time.Second, 500*time.Millisecond)
+	s.AwaitTrue(func() bool { return atomic.LoadInt32(&runs) == 2 }, 15*time.Second)
 	time.Sleep(2 * time.Second) //nolint:forbidigo
 
 	// wait for visibility to stabilize on completed before calling describe,
@@ -1843,7 +1843,6 @@ func (s *ScheduleSuite) TestBasics(chasmEnabled bool) {
 	// wait for one new run
 	s.AwaitTrue(func() bool { return atomic.LoadInt32(&runs2) == 1 },
 		7*time.Second,
-		500*time.Millisecond,
 	)
 
 	// describe again
@@ -1910,7 +1909,6 @@ func (s *ScheduleSuite) TestBasics(chasmEnabled bool) {
 		s.NotContains(describeResp.SearchAttributes.IndexedFields, csaBool)
 	},
 		2*time.Second,
-		500*time.Millisecond,
 	)
 
 	// update schedule and unset search attributes
@@ -1941,7 +1939,6 @@ func (s *ScheduleSuite) TestBasics(chasmEnabled bool) {
 		s.Empty(describeResp.SearchAttributes.GetIndexedFields())
 	},
 		5*time.Second,
-		500*time.Millisecond,
 	)
 
 	// pause
@@ -2004,7 +2001,7 @@ func (s *ScheduleSuite) TestBasics(chasmEnabled bool) {
 		})
 		s.NoError(err)
 		s.Empty(listResp.Schedules)
-	}, 10*time.Second, 1*time.Second)
+	}, 10*time.Second)
 }
 
 func (s *ScheduleSuite) TestInput(chasmEnabled bool) {
@@ -2072,7 +2069,7 @@ func (s *ScheduleSuite) TestInput(chasmEnabled bool) {
 	_, err = env.FrontendClient().CreateSchedule(ctx, req)
 	s.NoError(err)
 
-	s.AwaitTrue(func() bool { return received.Load() != nil }, 8*time.Second, 200*time.Millisecond)
+	s.AwaitTrue(func() bool { return received.Load() != nil }, 8*time.Second)
 	s.Equal(&workflowInput{data: input1, values: input2}, received.Load())
 }
 
@@ -2147,7 +2144,7 @@ func (s *ScheduleSuite) TestLastCompletionResultAfterNoResultWorkflow(chasmEnabl
 	})
 	require.NoError(t, err)
 
-	s.AwaitTrue(func() bool { _, ok := seen.Load(int32(4)); return ok }, 25*time.Second, 200*time.Millisecond)
+	s.AwaitTrue(func() bool { _, ok := seen.Load(int32(4)); return ok }, 25*time.Second)
 	afterNoResult := "none"
 	if !chasmEnabled {
 		afterNoResult = "value" // V1 keeps the previous result.
@@ -2400,7 +2397,7 @@ func (s *ScheduleSuite) TestLastCompletionAndError(chasmEnabled bool) {
 		for i := range completions {
 			s.NotNil(completions[i].Load(), "run %d has not reported its completion", i+1)
 		}
-	}, 20*time.Second, 200*time.Millisecond)
+	}, 20*time.Second)
 	s.Equal(&completion{}, completions[0].Load())
 	s.Equal(&completion{result: "this one succeeds"}, completions[1].Load())
 	last := completions[2].Load()
@@ -3218,7 +3215,7 @@ func (s *ScheduleSuite) TestListSchedulesFilterAndEntryFields(chasmEnabled bool)
 			ids = append(ids, e.ScheduleId)
 		}
 		s.Contains(ids, sid)
-	}, 15*time.Second, 1*time.Second)
+	}, 15*time.Second)
 
 	// Filter for paused=false should not include this schedule.
 	s.Await(func(s *ScheduleSuite) {
@@ -3231,7 +3228,7 @@ func (s *ScheduleSuite) TestListSchedulesFilterAndEntryFields(chasmEnabled bool)
 		for _, e := range listResp.Schedules {
 			s.NotEqual(sid, e.ScheduleId)
 		}
-	}, 15*time.Second, 1*time.Second)
+	}, 15*time.Second)
 }
 
 func (s *ScheduleSuite) TestListSchedulesFilterByScheduleId(chasmEnabled bool) {
@@ -3362,7 +3359,7 @@ func (s *ScheduleSuite) TestListSchedulesFilterByScheduleId(chasmEnabled bool) {
 				for _, want := range tc.wantIDs {
 					require.Contains(c, ids, want)
 				}
-			}, 15*time.Second, 1*time.Second)
+			}, 15*time.Second)
 		})
 	}
 }
@@ -3578,7 +3575,7 @@ func testScheduledWorkflowDoubleReset(s *ScheduleCHASMSuite, enableCHASMCallback
 			}
 		}
 		s.Equal(expectedStartReqID(resetRequestID1), resetStartReqID)
-	}, 10*time.Second, 100*time.Millisecond)
+	}, 10*time.Second)
 
 	resetRequestID2 := uuid.NewString()
 	resp2, err := env.FrontendClient().ResetWorkflowExecution(ctx, &workflowservice.ResetWorkflowExecutionRequest{
@@ -3608,7 +3605,7 @@ func testScheduledWorkflowDoubleReset(s *ScheduleCHASMSuite, enableCHASMCallback
 			}
 		}
 		s.Equal(expectedStartReqID(resetRequestID2), resetStartReqID)
-	}, 10*time.Second, 100*time.Millisecond)
+	}, 10*time.Second)
 
 	_, err = env.FrontendClient().SignalWorkflowExecution(ctx, &workflowservice.SignalWorkflowExecutionRequest{
 		Namespace: env.Namespace().String(),
@@ -3739,7 +3736,7 @@ func testScheduledWorkflowResetAndContinueAsNew(s *ScheduleCHASMSuite, resetFirs
 			s.NoError(err)
 			newRunID = desc.GetWorkflowExecutionInfo().GetExecution().GetRunId()
 			s.NotEqual(runID, newRunID)
-		}, 10*time.Second, 100*time.Millisecond)
+		}, 10*time.Second)
 		return newRunID
 	}
 
@@ -3909,7 +3906,7 @@ func testResetWithAdditionalCallback(s *ScheduleCHASMSuite, enableCHASMCallbacks
 		s.NotEmpty(startRequestID, "no request ID found for WorkflowExecutionStarted")
 		s.NotEqual(startRequestID, attachRequestID,
 			"schedule callback and manually-attached callback must have different request IDs")
-	}, 10*time.Second, 100*time.Millisecond)
+	}, 10*time.Second)
 
 	_, err = env.FrontendClient().SignalWorkflowExecution(ctx, &workflowservice.SignalWorkflowExecutionRequest{
 		Namespace: env.Namespace().String(),
@@ -4914,7 +4911,7 @@ func (s *ScheduleV1Suite) TestRefresh() {
 	_, err := env.FrontendClient().CreateSchedule(newContext(s.Context()), req)
 	s.NoError(err)
 
-	s.AwaitTrue(func() bool { return runs.Load() == 1 }, 20*time.Second, 200*time.Millisecond)
+	s.AwaitTrue(func() bool { return runs.Load() == 1 }, 20*time.Second)
 
 	// workflow has started but is now sleeping. it will timeout in 2 seconds.
 
@@ -4970,7 +4967,7 @@ func (s *ScheduleV1Suite) TestRefresh() {
 		})
 		s.NoError(err)
 		s.Greater(len(resp.GetHistory().GetEvents()), len(events2))
-	}, 5*time.Second, 100*time.Millisecond)
+	}, 5*time.Second)
 }
 
 // TestListBeforeRun only applies to V1, as V2 scheduler does not involve the
@@ -5130,7 +5127,7 @@ func (s *ScheduleV1Suite) TestNextTimeCache() {
 
 	// wait for at least 13 runs
 	const count = 13
-	s.AwaitTrue(func() bool { return runs.Load() >= count }, (count+10)*time.Second, 500*time.Millisecond)
+	s.AwaitTrue(func() bool { return runs.Load() >= count }, (count+10)*time.Second)
 
 	// there should be only four side effects for 13 runs, and only two mentioning "Next"
 	// (cache refills)
@@ -5184,7 +5181,7 @@ func getScheduleEntryFromVisibility(t *testing.T, env testcore.Env, sid string, 
 			}
 		}
 		require.FailNow(at, "schedule has not appeared in visibility")
-	}, 15*time.Second, 1*time.Second)
+	}, 15*time.Second)
 	return slEntry
 }
 
@@ -5470,7 +5467,7 @@ func (s *ScheduleSuite) TestUnpauseResumesProcessing(chasmEnabled bool) {
 	s.NoError(err)
 
 	// Wait for the schedule to fire at least once, confirming it's running.
-	s.AwaitTrue(func() bool { return runs.Load() >= 1 }, 15*time.Second, 500*time.Millisecond)
+	s.AwaitTrue(func() bool { return runs.Load() >= 1 }, 15*time.Second)
 
 	// Pause.
 	_, err = env.FrontendClient().PatchSchedule(newContext(s.Context()), &workflowservice.PatchScheduleRequest{
@@ -5496,7 +5493,7 @@ func (s *ScheduleSuite) TestUnpauseResumesProcessing(chasmEnabled bool) {
 			stableSamples = 0
 		}
 		s.GreaterOrEqual(stableSamples, 6)
-	}, 15*time.Second, 500*time.Millisecond)
+	}, 15*time.Second)
 	runsBeforeUnpause := runs.Load()
 
 	// Unpause.
@@ -5599,7 +5596,7 @@ func (s *ScheduleSuite) TestPausedScheduleNeverIdles(chasmEnabled bool) {
 		})
 		s.NoError(err)
 		s.True(desc.Schedule.State.Paused, "paused schedule must stay paused")
-	}, awaitTimeout, pollInterval)
+	}, awaitTimeout)
 
 	// Also verify by unpausing and seeing actions resume.
 	runsBeforeUnpause := runs.Load()
@@ -6589,7 +6586,7 @@ func (s *ScheduleSuite) TestJitteredWakeupSurvivesCompletion(chasmEnabled bool) 
 		pendingFire = resp.Info.FutureActionTimes[0].AsTime()
 		followingFire = resp.Info.FutureActionTimes[1].AsTime()
 		immediateWorkflowID = resp.Info.RunningWorkflows[0].WorkflowId
-	}, awaitTimeout, pollInterval)
+	}, awaitTimeout)
 	require.True(t, time.Now().Before(nominal), "observe the initial deadline before its nominal time")
 	require.True(t, pendingFire.After(completeAt))
 	require.NoError(t, env.SdkClient().GetWorkflow(ctx, immediateWorkflowID, "").Get(ctx, nil))
@@ -6605,7 +6602,7 @@ func (s *ScheduleSuite) TestJitteredWakeupSurvivesCompletion(chasmEnabled bool) 
 		s.Empty(resp.Info.RunningWorkflows)
 		s.EqualValues(1, resp.Info.ActionCount)
 		s.True(time.Now().Before(pendingFire), "observe the completion before the pending fire")
-	}, awaitTimeout, pollInterval)
+	}, awaitTimeout)
 
 	// FutureActionTimes is a projection, not the timer deadline. Require the
 	// real action's scheduled time to equal the deadline advertised at creation.
@@ -6619,7 +6616,7 @@ func (s *ScheduleSuite) TestJitteredWakeupSurvivesCompletion(chasmEnabled bool) 
 		s.Equal(pendingFire, resp.Info.RecentActions[1].ScheduleTime.AsTime())
 		s.NotEmpty(resp.Info.FutureActionTimes)
 		s.Equal(followingFire, resp.Info.FutureActionTimes[0].AsTime())
-	}, awaitTimeout, pollInterval)
+	}, awaitTimeout)
 	require.NoError(t, env.SdkClient().GetWorkflow(ctx, expectedID, "").Get(ctx, nil))
 }
 

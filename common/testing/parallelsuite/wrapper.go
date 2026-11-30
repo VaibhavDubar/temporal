@@ -30,9 +30,9 @@ func WithContext(ctx context.Context, scope Scope) Scope {
 }
 
 // Await retries fn on assertion failure with a scope for each attempt.
-func Await(s Scope, fn func(Scope), timeout, interval time.Duration) {
+func Await(s Scope, fn func(Scope), timeout time.Duration, interval ...time.Duration) {
 	s.TB().Helper()
-	parallelsuite.Await(s, fn, timeout, interval)
+	parallelsuite.Await(s, fn, timeout, interval...)
 }
 
 func Run[T parallelsuite.TestingSuite](t *testing.T, s T, args ...any) {

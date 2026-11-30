@@ -71,7 +71,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsSucce
 		s.NoError(err)
 		s.Len(description.GetPendingActivities(), 1)
 		s.Positive(internalWorkflow.startedActivityCount.Load())
-	}, 5*time.Second, 100*time.Millisecond)
+	}, 5*time.Second)
 
 	// pause activities in both workflows
 	pauseRequest := &workflowservice.PauseActivityRequest{
@@ -95,7 +95,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsSucce
 		s.NoError(err)
 		s.Len(description.GetPendingActivities(), 1)
 		s.True(description.PendingActivities[0].Paused)
-	}, 5*time.Second, 100*time.Millisecond)
+	}, 5*time.Second)
 
 	workflowTypeName := "WorkflowFunc"
 	activityTypeName := "ActivityFunc"
@@ -115,7 +115,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsSucce
 		s.NoError(err)
 		s.NotNil(listResp)
 		s.Len(listResp.GetExecutions(), 2)
-	}, 5*time.Second, 500*time.Millisecond)
+	}, 5*time.Second)
 
 	// unpause the activities in both workflows with batch unpause
 	_, err = env.SdkClient().WorkflowService().StartBatchOperation(s.Context(), &workflowservice.StartBatchOperationRequest{
@@ -150,7 +150,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsSucce
 		s.Len(description.PendingActivities, 1)
 		s.Equal(10*time.Second, description.PendingActivities[0].ActivityOptions.ScheduleToCloseTimeout.AsDuration())
 		s.True(description.PendingActivities[0].Paused)
-	}, 5*time.Second, 100*time.Millisecond)
+	}, 5*time.Second)
 
 	// unpause the activities in both workflows with batch unpause
 	_, err = env.SdkClient().WorkflowService().StartBatchOperation(s.Context(), &workflowservice.StartBatchOperationRequest{
@@ -179,7 +179,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsSucce
 		s.Len(description.PendingActivities, 1)
 		s.Equal(10*time.Second, description.PendingActivities[0].ActivityOptions.ScheduleToCloseTimeout.AsDuration())
 		s.False(description.PendingActivities[0].Paused)
-	}, 5*time.Second, 100*time.Millisecond)
+	}, 5*time.Second)
 
 	// let both of the activities succeed
 	internalWorkflow.letActivitySucceed.Store(true)
@@ -226,7 +226,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsMatch
 			s.Len(description.GetPendingActivities(), 1)
 			s.Positive(internalWorkflow.startedActivityCount.Load())
 		}
-	}, 5*time.Second, 100*time.Millisecond)
+	}, 5*time.Second)
 
 	query := fmt.Sprintf("WorkflowType='%s' AND ExecutionStatus = 'Running'", workflowTypeName)
 	s.Await(func(s *ActivityAPIBatchUpdateOptionsSuite) {
@@ -237,7 +237,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsMatch
 		})
 		s.NoError(err)
 		s.Len(listResp.GetExecutions(), workflowCount)
-	}, 5*time.Second, 500*time.Millisecond)
+	}, 5*time.Second)
 
 	jobID := uuid.NewString()
 	_, err := env.SdkClient().WorkflowService().StartBatchOperation(ctx, &workflowservice.StartBatchOperationRequest{
@@ -266,7 +266,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsMatch
 		})
 		s.NoError(err)
 		s.Equal(enumspb.BATCH_OPERATION_STATE_COMPLETED, descResp.GetState())
-	}, 15*time.Second, 100*time.Millisecond)
+	}, 15*time.Second)
 
 	for _, workflowRun := range workflowRuns {
 		description, err := env.SdkClient().DescribeWorkflowExecution(ctx, workflowRun.GetID(), workflowRun.GetRunID())
@@ -378,7 +378,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsNoUpd
 			s.NoError(err)
 			s.Len(description.GetPendingActivities(), 1)
 		}
-	}, 5*time.Second, 100*time.Millisecond)
+	}, 5*time.Second)
 
 	query := fmt.Sprintf("WorkflowType='%s' AND ExecutionStatus = 'Running'", workflowTypeName)
 	s.Await(func(s *ActivityAPIBatchUpdateOptionsSuite) {
@@ -389,7 +389,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsNoUpd
 		})
 		s.NoError(err)
 		s.Len(listResp.GetExecutions(), workflowCount)
-	}, 5*time.Second, 500*time.Millisecond)
+	}, 5*time.Second)
 
 	// UpdateMask deliberately unset.
 	jobID := uuid.NewString()
@@ -419,7 +419,7 @@ func (s *ActivityAPIBatchUpdateOptionsSuite) TestActivityBatchUpdateOptionsNoUpd
 		s.Equal(enumspb.BATCH_OPERATION_STATE_COMPLETED, descResp.GetState())
 		s.EqualValues(workflowCount, descResp.GetFailureOperationCount())
 		s.Zero(descResp.GetCompleteOperationCount())
-	}, 15*time.Second, 100*time.Millisecond)
+	}, 15*time.Second)
 
 	// And the activity options must be untouched.
 	for _, workflowRun := range workflowRuns {
