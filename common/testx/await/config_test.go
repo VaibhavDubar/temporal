@@ -1,3 +1,4 @@
+//nolint:parallelsuitelint // t.Setenv tests cannot run in a parallel suite
 package await_test
 
 import (
@@ -94,7 +95,7 @@ func (s *configSuite) TestTheLastPollWins() {
 }
 
 // TestConfig_PollIntervalEnvVar is not part of the suite because t.Setenv forbids parallel tests.
-func TestConfig_PollIntervalEnvVar(t *testing.T) { //nolint:parallelsuitelint // t.Setenv forbids parallel tests
+func TestConfig_PollIntervalEnvVar(t *testing.T) {
 	t.Setenv("AWAIT_POLL_INTERVAL", "30ms")
 	synctest.Test(t, func(t *testing.T) {
 		var times []time.Time
@@ -126,7 +127,7 @@ func TestConfig_PollIntervalEnvVar(t *testing.T) { //nolint:parallelsuitelint //
 }
 
 // TestConfig_InvalidPollIntervalEnvVar is not part of the suite because t.Setenv forbids parallel tests.
-func TestConfig_InvalidPollIntervalEnvVar(t *testing.T) { //nolint:parallelsuitelint // t.Setenv forbids parallel tests
+func TestConfig_InvalidPollIntervalEnvVar(t *testing.T) {
 	for _, value := range []string{"nope", "0s", "-1s"} {
 		t.Run(value, func(t *testing.T) {
 			t.Setenv("AWAIT_POLL_INTERVAL", value)
