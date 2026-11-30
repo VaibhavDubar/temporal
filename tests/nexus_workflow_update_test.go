@@ -33,6 +33,7 @@ import (
 	"go.temporal.io/server/common/log"
 	commonnexus "go.temporal.io/server/common/nexus"
 	"go.temporal.io/server/common/nexus/nexustest"
+	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/common/testing/protorequire"
 	"go.temporal.io/server/tests/testcore"
@@ -2219,7 +2220,7 @@ func (s *NexusWorkflowUpdateTestSuite) TestLinkOnUpdateReadmittedAfterRegistryCl
 				WaitPolicy: &updatepb.WaitPolicy{LifecycleStage: enumspb.UPDATE_WORKFLOW_EXECUTION_LIFECYCLE_STAGE_UNSPECIFIED},
 			})
 			return err == nil && resp.GetStage() >= enumspb.UPDATE_WORKFLOW_EXECUTION_LIFECYCLE_STAGE_ADMITTED
-		}, 10*time.Second)
+		}, 10*time.Second, await.Poll(10*time.Millisecond))
 	}
 	waitUpdateAdmitted()
 

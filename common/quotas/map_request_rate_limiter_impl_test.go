@@ -108,7 +108,7 @@ func (s *mapRequestRateLimiterSuite) TestLazyCleanupOnAccess() {
 		_, has1 := rateLimiter.rateLimiters["namespace1"]
 		_, has2 := rateLimiter.rateLimiters["namespace2"]
 		return !has1 && has2
-	}, time.Second)
+	}, time.Second, await.Poll(time.Millisecond))
 }
 
 func (s *mapRequestRateLimiterSuite) TestCleanupThrottledByInterval() {

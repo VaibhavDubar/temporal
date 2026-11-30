@@ -1468,7 +1468,7 @@ func (s *ChasmSuite) TestArchetypeRetention() {
 					}
 				}
 				require.NotNil(t, deleteTask, "expected a DeleteHistoryEventTask for retention")
-			}, 5*time.Second)
+			}, 5*time.Second, await.Poll(50*time.Millisecond))
 
 			s.Equal(tests.ArchetypeID, deleteTask.ArchetypeID)
 			// Persisted task timestamps are rounded to millisecond precision.

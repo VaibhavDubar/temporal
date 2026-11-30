@@ -1294,7 +1294,7 @@ func (env *VersioningTestEnv) verifyVersioningSAs(
 
 			fmt.Println(resp.GetExecutions()[0])
 		}
-	}, 5*time.Second)
+	}, 5*time.Second, await.Poll(50*time.Millisecond))
 }
 
 // validatePinnedVersionExistsInTaskQueue validates that the version, to be pinned, exists in the task queue.

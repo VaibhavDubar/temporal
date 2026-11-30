@@ -26,6 +26,7 @@ import (
 	"go.temporal.io/sdk/workflow"
 	"go.temporal.io/server/common/dynamicconfig"
 	"go.temporal.io/server/common/payloads"
+	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/common/testing/testvars"
 	"go.temporal.io/server/common/util"
@@ -547,7 +548,7 @@ func (s *QueryWorkflowSuite) TestQueryWorkflow_QueryFailedWorkflowTask() {
 		default:
 			return failures.Load() >= 3
 		}
-	}, 10*time.Second)
+	}, 10*time.Second, await.Poll(50*time.Millisecond))
 	s.NoError(handlerErr, "SetQueryHandler failed")
 
 	_, err = env.SdkClient().QueryWorkflow(ctx, id, "", testname)

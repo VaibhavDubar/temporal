@@ -21,6 +21,7 @@ import (
 	"go.temporal.io/server/common/metrics"
 	"go.temporal.io/server/common/metrics/metricstest"
 	"go.temporal.io/server/common/payloads"
+	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/common/testing/testvars"
 	"go.temporal.io/server/common/util"
@@ -560,7 +561,7 @@ func (s *PollerScalingIntegSuite) TestPollerScalingHoldsWhenTaskQueueRateLimited
 		s.NoError(err)
 		s.NotEmpty(resp.GetTaskToken())
 		s.Positive(pollerScaleDecisionCount(capture, metrics.PollerScaleDecisionHold, metrics.PollerScaleReasonTaskQueueRateLimited))
-	}, 20*time.Second)
+	}, 20*time.Second, await.Poll(10*time.Millisecond))
 }
 
 func (s *PollerScalingIntegSuite) TestPollerScalingNexusRatioScaleUp_SignalsV2Off() {
@@ -716,7 +717,7 @@ func (s *PollerScalingIntegSuite) startWorkflowAfterPollerWait(env *testcore.Tes
 			found = found || p.GetIdentity() == identity
 		}
 		s.True(found)
-	}, 10*time.Second)
+	}, 10*time.Second, await.Poll(50*time.Millisecond))
 	time.Sleep(wait) //nolint:forbidigo // the poll has to wait past PollerScalingWaitTime to look idle
 
 	_, err := env.SdkClient().ExecuteWorkflow(

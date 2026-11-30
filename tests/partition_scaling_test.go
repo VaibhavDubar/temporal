@@ -15,6 +15,7 @@ import (
 	taskqueuespb "go.temporal.io/server/api/taskqueue/v1"
 	"go.temporal.io/server/common/dynamicconfig"
 	"go.temporal.io/server/common/metrics"
+	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/common/testing/taskpoller"
 	"go.temporal.io/server/common/testing/testvars"
@@ -127,7 +128,7 @@ func (s *PartitionScalingSuite) TestPartitionScaling_Down() {
 	})
 
 	t.Log("wait until 4,5 see no new tasks over a 2s window")
-	s.Await(scalerBacklogUnchanged(env, 2*time.Second, 4, 5), 15*time.Second)
+	s.Await(scalerBacklogUnchanged(env, 2*time.Second, 4, 5), 15*time.Second, await.Poll(time.Millisecond))
 
 	t.Log("stop sending tasks")
 	stopTasks()
@@ -205,7 +206,7 @@ func (s *PartitionScalingSuite) TestPartitionScaling_Down_FromDC() {
 	})
 
 	t.Log("wait until 4,5 see no new tasks over a 2s window")
-	s.Await(scalerBacklogUnchanged(env, 2*time.Second, 4, 5), 15*time.Second)
+	s.Await(scalerBacklogUnchanged(env, 2*time.Second, 4, 5), 15*time.Second, await.Poll(time.Millisecond))
 
 	t.Log("stop sending tasks")
 	stopTasks()
@@ -344,7 +345,7 @@ func (s *PartitionScalingSuite) TestPartitionScaling_Disable_ToFewerPartitions()
 	})
 
 	t.Log("wait until 1,2,3 see no new tasks over a 2s window")
-	s.Await(scalerBacklogUnchanged(env, 2*time.Second, 1, 2, 3), 15*time.Second)
+	s.Await(scalerBacklogUnchanged(env, 2*time.Second, 1, 2, 3), 15*time.Second, await.Poll(time.Millisecond))
 
 	t.Log("stop sending tasks")
 	stopTasks()
