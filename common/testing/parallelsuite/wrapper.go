@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
+	serverawait "go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/historyrequire"
 	"go.temporal.io/server/common/testing/protorequire"
-	"go.temporal.io/testx/await"
 	"go.temporal.io/testx/parallelsuite"
 )
 
@@ -26,18 +26,18 @@ func (s *Suite[T]) InitAssertions() {
 	s.HistoryRequire = historyrequire.New(s.AssertionT())
 }
 
-// Await retries fn on assertion failure until timeout, polling every interval.
-// A non-positive interval selects the default.
+// Await retries fn on assertion failure until timeout. Polling starts at interval and
+// backs off, or stays constant for an interval below 100ms. Zero selects the default.
 func (s *Suite[T]) Await(fn func(T), timeout, interval time.Duration) {
 	s.T().Helper()
-	s.Suite.Await(fn, timeout, await.Poll(interval))
+	s.Suite.Await(fn, timeout, serverawait.PositionalPoll(interval))
 }
 
-// AwaitTrue retries fn until it returns true or timeout expires, polling every interval.
-// A non-positive interval selects the default.
+// AwaitTrue retries fn until it returns true or timeout expires. Polling starts at interval
+// and backs off, or stays constant for an interval below 100ms. Zero selects the default.
 func (s *Suite[T]) AwaitTrue(fn func() bool, timeout, interval time.Duration) {
 	s.T().Helper()
-	s.Suite.AwaitTrue(fn, timeout, await.Poll(interval))
+	s.Suite.AwaitTrue(fn, timeout, serverawait.PositionalPoll(interval))
 }
 
 func WithContext(ctx context.Context, scope Scope) Scope {
@@ -47,7 +47,7 @@ func WithContext(ctx context.Context, scope Scope) Scope {
 // Await retries fn on assertion failure with a scope for each attempt.
 func Await(s Scope, fn func(Scope), timeout, interval time.Duration) {
 	s.TB().Helper()
-	parallelsuite.Await(s, fn, timeout, await.Poll(interval))
+	parallelsuite.Await(s, fn, timeout, serverawait.PositionalPoll(interval))
 }
 
 func Run[T parallelsuite.TestingSuite](t *testing.T, s T, args ...any) {

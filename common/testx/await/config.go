@@ -13,20 +13,22 @@ const (
 	maxPollIntervalEnvVar = "AWAIT_MAX_POLL_INTERVAL"
 )
 
-// defaultPollInterval is used when a call omits the poll interval or passes
-// zero. The pollIntervalEnvVar environment variable overrides it.
+// defaultPollInterval is where polling starts when a call does not choose.
+// The pollIntervalEnvVar environment variable overrides it.
 const defaultPollInterval = 100 * time.Millisecond
 
-// defaultMaxPollInterval caps the interval that a call does not choose itself:
-// the default and the pollIntervalEnvVar override. A longer one is shortened to
-// the cap, so that a mistaken environment variable cannot make every await slow.
-// An interval passed explicitly, with [Poll] or as an argument, is exact and is
-// never capped. The maxPollIntervalEnvVar environment variable overrides the cap.
-const defaultMaxPollInterval = 5 * time.Second
+// defaultMaxPollInterval is the longest interval that backoff grows to, unless
+// the starting interval is already longer. The maxPollIntervalEnvVar environment
+// variable overrides it.
+const defaultMaxPollInterval = 2 * time.Second
 
 type config struct {
-	totalTimeout   time.Duration
+	totalTimeout time.Duration
+	// pollInterval is the wait after the first attempt. With pollFixed it is
+	// the wait after every attempt; otherwise it doubles after each attempt up
+	// to the maximum poll interval.
 	pollInterval   time.Duration
+	pollFixed      bool
 	attemptTimeout time.Duration
 	timeoutMsg     string
 }
@@ -41,8 +43,13 @@ func legacyConfig(timeout, pollInterval time.Duration, timeoutMsg string) config
 	cfg := newConfig()
 	cfg.totalTimeout = timeout
 	cfg.pollInterval = checkPollInterval(pollInterval)
-	if cfg.pollInterval == 0 {
-		cfg.pollInterval = min(envDuration(pollIntervalEnvVar, defaultPollInterval), maxPollInterval())
+	switch {
+	case cfg.pollInterval == 0:
+		cfg.pollInterval = envDuration(pollIntervalEnvVar, defaultPollInterval)
+	case cfg.pollInterval < defaultPollInterval:
+		// A short interval is a deliberate choice of fast, steady polling.
+		cfg.pollFixed = true
+	default:
 	}
 	cfg.timeoutMsg = timeoutMsg
 	return cfg
@@ -60,15 +67,46 @@ func envDuration(name string, fallback time.Duration) time.Duration {
 // Option customizes how [Require] and [RequireTrue] poll.
 type Option func(*config)
 
-// Poll sets exactly how long to wait between attempts; the maximum poll interval
-// does not apply to it. Zero selects the default. It panics if interval is negative.
-func Poll(interval time.Duration) Option {
-	checkPollInterval(interval)
+// PollBackoff sets the wait after the first attempt. The wait doubles after each
+// attempt, up to the maximum poll interval; an initial interval at or above the
+// maximum does not grow. Zero selects the default. It panics if initial is
+// negative. Use [PollFixed] for a constant interval.
+func PollBackoff(initial time.Duration) Option {
+	checkPollInterval(initial)
 	return func(c *config) {
-		if interval > 0 {
-			c.pollInterval = interval
+		if initial > 0 {
+			c.pollInterval = initial
+			c.pollFixed = false
 		}
 	}
+}
+
+// PollFixed sets exactly how long to wait after every attempt, without backoff.
+// It panics if interval is not positive.
+func PollFixed(interval time.Duration) Option {
+	if interval <= 0 {
+		panic(fmt.Sprintf("await: non-positive fixed poll interval %v", interval)) //nolint:forbidigo // a non-positive interval is a programming error
+	}
+	return func(c *config) {
+		c.pollInterval = interval
+		c.pollFixed = true
+	}
+}
+
+// pollAfter returns how long to wait after the given attempt, counting from one.
+func (c config) pollAfter(attempt int) time.Duration {
+	if c.pollFixed {
+		return c.pollInterval
+	}
+	limit := max(maxPollInterval(), c.pollInterval)
+	interval := c.pollInterval
+	for range attempt - 1 {
+		if interval >= limit {
+			return limit
+		}
+		interval *= 2
+	}
+	return min(interval, limit)
 }
 
 func checkPollInterval(interval time.Duration) time.Duration {

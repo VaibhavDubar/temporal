@@ -78,7 +78,7 @@ func (s *scopeAssertionsSuite) TestAwaitHelpersRetryFailedAssertions() {
 		},
 	}
 	intervals := map[string][]await.Option{
-		"explicit interval": {await.Poll(time.Millisecond)},
+		"explicit interval": {await.PollFixed(time.Millisecond)},
 		"default interval":  nil,
 	}
 	for name, check := range checks {
