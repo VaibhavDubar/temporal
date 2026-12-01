@@ -563,7 +563,7 @@ func (r *recordingTB) logs() string {
 }
 
 func TestRequire_RejectsInvalidEnv(t *testing.T) { //nolint:parallelsuitelint // t.Setenv forbids parallel tests
-	for _, name := range []string{"AWAIT_ATTEMPT_TIMEOUT", "AWAIT_POLL_INTERVAL", "AWAIT_SOFT_DEADLOCK_TIMEOUT", "AWAIT_HARD_DEADLOCK_TIMEOUT"} {
+	for _, name := range []string{"AWAIT_ATTEMPT_TIMEOUT", "AWAIT_POLL_INTERVAL", "AWAIT_MAX_POLL_INTERVAL", "AWAIT_SOFT_DEADLOCK_TIMEOUT", "AWAIT_HARD_DEADLOCK_TIMEOUT"} {
 		for _, value := range []string{"nope", "50", "0s", "-1s"} {
 			t.Run(name+"="+value, func(t *testing.T) {
 				t.Setenv(name, value)

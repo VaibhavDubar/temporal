@@ -10,7 +10,10 @@ import (
 	"go.temporal.io/testx/await"
 )
 
-const defaultPollInterval = 100 * time.Millisecond
+const (
+	defaultPollInterval    = 100 * time.Millisecond
+	defaultMaxPollInterval = 5 * time.Second
+)
 
 // pollFunc waits on attempt with some await call.
 type pollFunc func(ctx context.Context, tb *recordingTB, attempt func() bool)
@@ -41,10 +44,11 @@ func requireTrue(opts ...await.Option) pollFunc {
 }
 
 type pollCase struct {
-	name string
-	env  string
-	poll pollFunc
-	want time.Duration
+	name   string
+	env    string
+	maxEnv string
+	poll   pollFunc
+	want   time.Duration
 }
 
 func runPollCases(t *testing.T, cases []pollCase) {
@@ -53,6 +57,9 @@ func runPollCases(t *testing.T, cases []pollCase) {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.env != "" {
 				t.Setenv("AWAIT_POLL_INTERVAL", tc.env)
+			}
+			if tc.maxEnv != "" {
+				t.Setenv("AWAIT_MAX_POLL_INTERVAL", tc.maxEnv)
 			}
 			require.Equal(t, tc.want, pollGap(t, tc.poll))
 		})
@@ -88,6 +95,7 @@ func TestConfig_PollInterval(t *testing.T) { //nolint:parallelsuitelint // t.Set
 		runPollCases(t, []pollCase{
 			{name: "sets the interval", poll: requireTrue(await.Poll(250 * time.Millisecond)), want: 250 * time.Millisecond},
 			{name: "zero selects the default", poll: requireTrue(await.Poll(0)), want: defaultPollInterval},
+			{name: "above the maximum stays exact", poll: requireTrue(await.Poll(10 * time.Second)), want: 10 * time.Second},
 			{
 				name: "last one wins",
 				poll: requireTrue(await.Poll(time.Second), nil, await.Poll(40*time.Millisecond)),
@@ -100,6 +108,16 @@ func TestConfig_PollInterval(t *testing.T) { //nolint:parallelsuitelint // t.Set
 		runPollCases(t, []pollCase{
 			{name: "overrides the default", env: "30ms", poll: requireTrue(), want: 30 * time.Millisecond},
 			{name: "loses to Poll", env: "30ms", poll: requireTrue(await.Poll(70 * time.Millisecond)), want: 70 * time.Millisecond},
+		})
+	})
+
+	t.Run("AWAIT_MAX_POLL_INTERVAL", func(t *testing.T) {
+		runPollCases(t, []pollCase{
+			{name: "caps the default", maxEnv: "20ms", poll: requireTrue(), want: 20 * time.Millisecond},
+			{name: "caps AWAIT_POLL_INTERVAL", env: "1s", maxEnv: "300ms", poll: requireTrue(), want: 300 * time.Millisecond},
+			{name: "caps AWAIT_POLL_INTERVAL at the default maximum", env: "10s", poll: requireTrue(), want: defaultMaxPollInterval},
+			{name: "a raised cap admits AWAIT_POLL_INTERVAL", env: "10s", maxEnv: "30s", poll: requireTrue(), want: 10 * time.Second},
+			{name: "does not cap an explicit Poll", maxEnv: "200ms", poll: requireTrue(await.Poll(time.Second)), want: time.Second},
 		})
 	})
 

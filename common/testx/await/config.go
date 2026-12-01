@@ -8,13 +8,21 @@ import (
 )
 
 const (
-	attemptTimeoutEnvVar = "AWAIT_ATTEMPT_TIMEOUT"
-	pollIntervalEnvVar   = "AWAIT_POLL_INTERVAL"
+	attemptTimeoutEnvVar  = "AWAIT_ATTEMPT_TIMEOUT"
+	pollIntervalEnvVar    = "AWAIT_POLL_INTERVAL"
+	maxPollIntervalEnvVar = "AWAIT_MAX_POLL_INTERVAL"
 )
 
 // defaultPollInterval is used when a call omits the poll interval or passes
 // zero. The pollIntervalEnvVar environment variable overrides it.
 const defaultPollInterval = 100 * time.Millisecond
+
+// defaultMaxPollInterval caps the interval that a call does not choose itself:
+// the default and the pollIntervalEnvVar override. A longer one is shortened to
+// the cap, so that a mistaken environment variable cannot make every await slow.
+// An interval passed explicitly, with [Poll] or as an argument, is exact and is
+// never capped. The maxPollIntervalEnvVar environment variable overrides the cap.
+const defaultMaxPollInterval = 5 * time.Second
 
 type config struct {
 	totalTimeout   time.Duration
@@ -34,7 +42,7 @@ func legacyConfig(timeout, pollInterval time.Duration, timeoutMsg string) config
 	cfg.totalTimeout = timeout
 	cfg.pollInterval = checkPollInterval(pollInterval)
 	if cfg.pollInterval == 0 {
-		cfg.pollInterval = envDuration(pollIntervalEnvVar, defaultPollInterval)
+		cfg.pollInterval = min(envDuration(pollIntervalEnvVar, defaultPollInterval), maxPollInterval())
 	}
 	cfg.timeoutMsg = timeoutMsg
 	return cfg
@@ -52,8 +60,8 @@ func envDuration(name string, fallback time.Duration) time.Duration {
 // Option customizes how [Require] and [RequireTrue] poll.
 type Option func(*config)
 
-// Poll sets how long to wait between attempts. Zero selects the default.
-// It panics if interval is negative.
+// Poll sets exactly how long to wait between attempts; the maximum poll interval
+// does not apply to it. Zero selects the default. It panics if interval is negative.
 func Poll(interval time.Duration) Option {
 	checkPollInterval(interval)
 	return func(c *config) {
@@ -81,7 +89,7 @@ func (c config) with(opts []Option) config {
 }
 
 // durationEnvVars lists the environment variables that hold durations.
-var durationEnvVars = []string{attemptTimeoutEnvVar, pollIntervalEnvVar, softDeadlockTimeoutEnvVar, hardDeadlockTimeoutEnvVar}
+var durationEnvVars = []string{attemptTimeoutEnvVar, pollIntervalEnvVar, maxPollIntervalEnvVar, softDeadlockTimeoutEnvVar, hardDeadlockTimeoutEnvVar}
 
 // checkEnv fails the test if a duration environment variable is set to
 // anything other than a positive Go duration, instead of ignoring it.
@@ -96,4 +104,9 @@ func checkEnv(tb testing.TB) {
 			tb.Fatalf("await: invalid %s %q: want a positive duration such as \"100ms\"", name, s)
 		}
 	}
+}
+
+// maxPollInterval returns the longest interval between attempts.
+func maxPollInterval() time.Duration {
+	return envDuration(maxPollIntervalEnvVar, defaultMaxPollInterval)
 }
