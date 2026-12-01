@@ -201,7 +201,7 @@ func (s *RpoSuite) TestGradualLeave() {
 	// Once the labels have propagated, the observer knows when keys will move.
 	await.RequireTrue(s.T(), func() bool {
 		return !r.NextLookupChange(keys[0], 1).IsZero()
-	}, 5*time.Second, await.Poll(50*time.Millisecond))
+	}, 5*time.Second, await.PollFixed(50*time.Millisecond))
 	s.Len(keysOnLeaver(keys), len(keys), "nothing moves before the window")
 
 	// Partway through the window, some keys have moved and some haven't.

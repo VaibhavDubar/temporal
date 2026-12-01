@@ -2901,7 +2901,7 @@ func (s *WorkerDeploymentSuite) TestDrainRollbackedVersion() {
 				LastModifierIdentity: tv2.ClientIdentity(),
 			},
 		})
-	}, time.Second*10, await.Poll(time.Millisecond*1000))
+	}, time.Second*10, await.PollBackoff(time.Millisecond*1000))
 
 	// start ramping traffic back to v1
 	setRampingUpdateTime := timestamppb.Now()
@@ -2955,7 +2955,7 @@ func (s *WorkerDeploymentSuite) TestDrainRollbackedVersion() {
 				LastModifierIdentity: tv2.ClientIdentity(),
 			},
 		})
-	}, time.Second*10, await.Poll(time.Millisecond*1000))
+	}, time.Second*10, await.PollBackoff(time.Millisecond*1000))
 
 	// Set version v1 as the current version; this shall drain out v2
 	newCurrentV1UpdateTime := timestamppb.Now()
@@ -3020,7 +3020,7 @@ func (s *WorkerDeploymentSuite) TestDrainRollbackedVersion() {
 				LastModifierIdentity: tv2.ClientIdentity(),
 			},
 		})
-	}, time.Second*10, await.Poll(time.Millisecond*1000))
+	}, time.Second*10, await.PollBackoff(time.Millisecond*1000))
 
 	// Roll out a new version v3 and set it to current
 	v3CreateTime := timestamppb.Now()
@@ -3101,7 +3101,7 @@ func (s *WorkerDeploymentSuite) TestDrainRollbackedVersion() {
 				LastModifierIdentity: tv2.ClientIdentity(),
 			},
 		})
-	}, time.Second*10, await.Poll(time.Millisecond*1000))
+	}, time.Second*10, await.PollBackoff(time.Millisecond*1000))
 }
 
 // Test that rolling back to a drained version works
@@ -3262,7 +3262,7 @@ func (s *WorkerDeploymentSuite) TestSetRampingVersion_AfterDrained() {
 				LastModifierIdentity: tv2.ClientIdentity(),
 			},
 		})
-	}, time.Second*10, await.Poll(time.Millisecond*1000))
+	}, time.Second*10, await.PollBackoff(time.Millisecond*1000))
 
 	// start ramping traffic back to v1
 	setRampingUpdateTime := timestamppb.Now()
@@ -3316,7 +3316,7 @@ func (s *WorkerDeploymentSuite) TestSetRampingVersion_AfterDrained() {
 				LastModifierIdentity: tv2.ClientIdentity(),
 			},
 		})
-	}, time.Second*10, await.Poll(time.Millisecond*1000))
+	}, time.Second*10, await.PollBackoff(time.Millisecond*1000))
 }
 
 func (s *WorkerDeploymentSuite) TestDeleteWorkerDeployment_ValidDelete() {
@@ -3850,7 +3850,7 @@ func (s *WorkerDeploymentSuite) startAndValidateWorkerDeployments(
 			}
 			s.True(deploymentSummaryFound)
 		}
-	}, time.Second*10, await.Poll(time.Millisecond*1000))
+	}, time.Second*10, await.PollBackoff(time.Millisecond*1000))
 }
 
 func (s *WorkerDeploymentSuite) validateWorkerDeploymentCount(

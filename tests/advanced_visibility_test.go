@@ -3215,7 +3215,7 @@ func (s *AdvancedVisibilitySuite) TestScheduleListingWithSearchAttributes() {
 		s.NoError(err)
 		s.Len(listResponse.Schedules, 1)
 		s.Equal(scheduleID, listResponse.Schedules[0].ScheduleId)
-	}, 30*time.Second, await.Poll(1*time.Second))
+	}, 30*time.Second, await.PollBackoff(1*time.Second))
 
 	listRequest.Query = fmt.Sprintf(`%s IN ("%s", "foo", "bar")`, sadefs.ScheduleID, scheduleID)
 	listResponse, err := env.FrontendClient().ListSchedules(s.Context(), listRequest)
@@ -3247,7 +3247,7 @@ func (s *AdvancedVisibilitySuite) TestScheduleListingWithSearchAttributes() {
 		s.NoError(err)
 		s.Len(listResponse.Schedules, 1)
 		s.Equal(customScheduleID, listResponse.Schedules[0].ScheduleId)
-	}, 30*time.Second, await.Poll(1*time.Second))
+	}, 30*time.Second, await.PollBackoff(1*time.Second))
 
 	listRequest.Query = fmt.Sprintf(`%s IN ("%s", "foo", "bar")`, sadefs.ScheduleID, customSearchAttrValue)
 	listResponse, err = env.FrontendClient().ListSchedules(s.Context(), listRequest)
@@ -3349,5 +3349,5 @@ func (s *AdvancedVisibilitySuite) addCustomSearchAttribute(
 
 		_, exists := descResp.CustomAttributes[attrName]
 		s.True(exists)
-	}, 30*time.Second, await.Poll(1*time.Second))
+	}, 30*time.Second, await.PollBackoff(1*time.Second))
 }

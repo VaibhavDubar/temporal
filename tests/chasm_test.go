@@ -1380,7 +1380,7 @@ func (s *ChasmSuite) TestNamespaceDelete_WithChasmExecutions() {
 		}
 		require.NoError(t, err)
 		require.Empty(t, resp.Executions)
-	}, 20*time.Second*debug.TimeoutMultiplier, await.Poll(time.Second))
+	}, 20*time.Second*debug.TimeoutMultiplier, await.PollBackoff(time.Second))
 }
 
 // TestArchetypeRetention verifies that a retention registered via chasm.WithRetention overrides the
@@ -1468,7 +1468,7 @@ func (s *ChasmSuite) TestArchetypeRetention() {
 					}
 				}
 				require.NotNil(t, deleteTask, "expected a DeleteHistoryEventTask for retention")
-			}, 5*time.Second, await.Poll(50*time.Millisecond))
+			}, 5*time.Second, await.PollFixed(50*time.Millisecond))
 
 			s.Equal(tests.ArchetypeID, deleteTask.ArchetypeID)
 			// Persisted task timestamps are rounded to millisecond precision.

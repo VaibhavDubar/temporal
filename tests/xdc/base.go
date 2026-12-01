@@ -41,9 +41,6 @@ const (
 	testTimeout = 30 * time.Second
 )
 
-// replicationPoll is the poll interval for waiting on replication.
-var replicationPoll = await.Poll(replicationCheckInterval)
-
 type (
 	xdcBaseSuite struct {
 		// TODO (alex): use TestEnv instead.
@@ -214,7 +211,7 @@ func (s *xdcBaseSuite) waitForClusterConnected(
 			require.NotNil(c, standbyAckInfo.AckedTaskVisibilityTime)
 			require.WithinRange(c, standbyAckInfo.AckedTaskVisibilityTime.AsTime(), s.startTime, time.Now())
 		}
-	}, 90*time.Second, await.Poll(time.Second))
+	}, 90*time.Second, await.PollBackoff(time.Second))
 	s.logger.Info("clusters synced", tag.SourceCluster(sourceCluster.ClusterName()), tag.TargetCluster(targetClusterName))
 }
 

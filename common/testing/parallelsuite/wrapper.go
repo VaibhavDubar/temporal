@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/historyrequire"
 	"go.temporal.io/server/common/testing/protorequire"
-	"go.temporal.io/testx/await"
 	"go.temporal.io/testx/parallelsuite"
 )
 

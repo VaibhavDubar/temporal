@@ -14,9 +14,14 @@ type (
 	Option = await.Option
 )
 
-// Poll sets the interval between attempts.
-func Poll(interval time.Duration) Option {
-	return await.Poll(interval)
+// PollBackoff starts polling at initial and backs off from there.
+func PollBackoff(initial time.Duration) Option {
+	return await.PollBackoff(initial)
+}
+
+// PollFixed polls at exactly the given interval.
+func PollFixed(interval time.Duration) Option {
+	return await.PollFixed(interval)
 }
 
 func Rcv[T any](tb testing.TB, ch <-chan T) T {

@@ -677,7 +677,7 @@ func (s *ActivityApiResetClientTestSuite) runResetHeartbeatDetails(env *activity
 		require.Len(t, description.PendingActivities, 1)
 		requirePayload(t, "first", description.PendingActivities[0].GetHeartbeatDetails())
 		require.Equal(t, int32(0), activityIteration.Load())
-	}, 5*time.Second, await.Poll(500*time.Millisecond))
+	}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 	s.NoError(env.resetFn(ctx, workflowRun.GetID(), activityId, resetHeartbeat, false))
 
@@ -698,7 +698,7 @@ func (s *ActivityApiResetClientTestSuite) runResetHeartbeatDetails(env *activity
 			require.Nil(t, ap.HeartbeatDetails)
 		}
 		require.Equal(t, int32(1), activityIteration.Load())
-	}, 5*time.Second, await.Poll(500*time.Millisecond))
+	}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 	// let activity start producing heartbeats
 	s.Snd(activityCompleteCh, struct{}{})
@@ -710,7 +710,7 @@ func (s *ActivityApiResetClientTestSuite) runResetHeartbeatDetails(env *activity
 		require.Equal(t, int32(1), activityIteration.Load())
 		require.Len(t, description.PendingActivities, 1)
 		requirePayload(t, "second", description.PendingActivities[0].GetHeartbeatDetails())
-	}, 5*time.Second, await.Poll(500*time.Millisecond))
+	}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 	// let activity finish
 	activityShouldFinish.Store(true)

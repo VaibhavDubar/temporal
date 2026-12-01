@@ -519,7 +519,7 @@ func (s *PauseWorkflowExecutionSuite) TestPauseWorkflowExecution_StartedWorkflow
   3 WorkflowTaskStarted
   4 WorkflowTaskTimedOut
   5 WorkflowExecutionPaused`, events)
-	}, 15*time.Second, await.Poll(500*time.Millisecond))
+	}, 15*time.Second, await.PollBackoff(500*time.Millisecond))
 
 	// No new workflow task was scheduled as a result of the timeout, since the
 	// workflow is still paused.
@@ -2236,7 +2236,7 @@ func (s *PauseWorkflowExecutionSuite) assertPausedWorkflowTimesOut(env *pauseWor
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_TIMED_OUT, desc.GetWorkflowExecutionInfo().GetStatus(),
 			"paused workflow should still time out on wall-clock")
-	}, 25*time.Second, await.Poll(500*time.Millisecond))
+	}, 25*time.Second, await.PollBackoff(500*time.Millisecond))
 }
 
 // waitUntilRunningWithPendingActivity waits until the workflow is RUNNING and has

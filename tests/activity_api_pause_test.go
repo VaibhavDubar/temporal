@@ -195,7 +195,7 @@ func (s *ActivityAPIPauseSuite) TestClient() {
 					s.NoError(err)
 					s.Len(description.PendingActivities, 1)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 5*time.Second, await.Poll(500*time.Millisecond))
+				}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 				// pause activity
 				testIdentity := "test-identity"
@@ -210,7 +210,7 @@ func (s *ActivityAPIPauseSuite) TestClient() {
 					s.Len(description.PendingActivities, 1)
 					s.Equal(enumspb.PENDING_ACTIVITY_STATE_PAUSE_REQUESTED, description.PendingActivities[0].State)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 5*time.Second, await.Poll(500*time.Millisecond))
+				}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 				// unblock the activity
 				activityPausedCn <- struct{}{}
@@ -221,7 +221,7 @@ func (s *ActivityAPIPauseSuite) TestClient() {
 					s.Len(description.PendingActivities, 1)
 					s.Equal(enumspb.PENDING_ACTIVITY_STATE_PAUSED, description.PendingActivities[0].State)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 5*time.Second, await.Poll(500*time.Millisecond))
+				}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 				description, err := env.SdkClient().DescribeWorkflowExecution(ctx, workflowRun.GetID(), workflowRun.GetRunID())
 				s.NoError(err)
@@ -325,7 +325,7 @@ func (s *ActivityAPIPauseSuite) TestClient() {
 					s.NoError(err)
 					s.Len(description.PendingActivities, 1)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 5*time.Second, await.Poll(500*time.Millisecond))
+				}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 				// pause activity
 				testIdentity := "test-identity"
@@ -340,7 +340,7 @@ func (s *ActivityAPIPauseSuite) TestClient() {
 					s.Len(description.PendingActivities, 1)
 					s.Equal(enumspb.PENDING_ACTIVITY_STATE_PAUSE_REQUESTED, description.PendingActivities[0].State)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 5*time.Second, await.Poll(500*time.Millisecond))
+				}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 				// End the activity
 				activityPausedCn <- struct{}{}
@@ -358,7 +358,7 @@ func (s *ActivityAPIPauseSuite) TestClient() {
 					s.Equal(testIdentity, description.PendingActivities[0].PauseInfo.GetManual().Identity)
 					s.Equal(testReason, description.PendingActivities[0].PauseInfo.GetManual().Reason)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 5*time.Second, await.Poll(500*time.Millisecond))
+				}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 				// Let the workflow finish gracefully
 				// set the flag to make activity succeed on next attempt
@@ -719,7 +719,7 @@ func (s *ActivityAPIPauseSuite) TestClient() {
 					s.NoError(err)
 					s.Len(description.PendingActivities, 1)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 5*time.Second, await.Poll(500*time.Millisecond))
+				}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 				// pause activity
 				testIdentity := "test-identity"
@@ -734,7 +734,7 @@ func (s *ActivityAPIPauseSuite) TestClient() {
 					s.Len(description.PendingActivities, 1)
 					s.Equal(enumspb.PENDING_ACTIVITY_STATE_PAUSE_REQUESTED, description.PendingActivities[0].State)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 5*time.Second, await.Poll(500*time.Millisecond))
+				}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 				// A second pause with a different request ID must return FailedPrecondition.
 				// The first pause was issued without a request ID (stored as ""), so any
@@ -752,7 +752,7 @@ func (s *ActivityAPIPauseSuite) TestClient() {
 					s.Len(description.PendingActivities, 1)
 					s.Equal(enumspb.PENDING_ACTIVITY_STATE_PAUSED, description.PendingActivities[0].State)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 5*time.Second, await.Poll(500*time.Millisecond))
+				}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 				description, err := env.SdkClient().DescribeWorkflowExecution(ctx, workflowRun.GetID(), workflowRun.GetRunID())
 				s.NoError(err)

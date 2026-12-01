@@ -101,13 +101,13 @@ func (s *awaitTrueSuite) TestAwaitTrue() {
 	s.AwaitTrue(func() bool {
 		attempts.Add(1)
 		return true
-	}, time.Second, await.Poll(time.Millisecond))
+	}, time.Second, await.PollFixed(time.Millisecond))
 	s.Equal(int32(1), attempts.Load())
 }
 
 func (s *awaitTrueSuite) TestAwaitTrueFalseRetry() {
 	for name, opts := range map[string][]await.Option{
-		"explicit interval": {await.Poll(time.Millisecond)},
+		"explicit interval": {await.PollFixed(time.Millisecond)},
 		"default interval":  nil,
 	} {
 		s.Run(name, func(s *awaitTrueSuite) {
@@ -138,7 +138,7 @@ func (s *contextSuite) TestAwaitUsesSuiteContext() {
 	type key struct{}
 
 	for name, opts := range map[string][]await.Option{
-		"explicit interval": {await.Poll(time.Millisecond)},
+		"explicit interval": {await.PollFixed(time.Millisecond)},
 		"default interval":  nil,
 	} {
 		s.Run(name, func(s *contextSuite) {

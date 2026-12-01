@@ -1686,7 +1686,7 @@ func (s *ScheduleSuite) TestBasics(chasmEnabled bool) {
 	}
 
 	// sleep until we see two runs, plus a bit more to ensure that the second run has completed
-	s.AwaitTrue(func() bool { return atomic.LoadInt32(&runs) == 2 }, 15*time.Second, await.Poll(500*time.Millisecond))
+	s.AwaitTrue(func() bool { return atomic.LoadInt32(&runs) == 2 }, 15*time.Second, await.PollBackoff(500*time.Millisecond))
 	time.Sleep(2 * time.Second) //nolint:forbidigo
 
 	// wait for visibility to stabilize on completed before calling describe,
@@ -1843,7 +1843,7 @@ func (s *ScheduleSuite) TestBasics(chasmEnabled bool) {
 	// wait for one new run
 	s.AwaitTrue(func() bool { return atomic.LoadInt32(&runs2) == 1 },
 		7*time.Second,
-		await.Poll(500*time.Millisecond),
+		await.PollBackoff(500*time.Millisecond),
 	)
 
 	// describe again
@@ -1910,7 +1910,7 @@ func (s *ScheduleSuite) TestBasics(chasmEnabled bool) {
 		s.NotContains(describeResp.SearchAttributes.IndexedFields, csaBool)
 	},
 		2*time.Second,
-		await.Poll(500*time.Millisecond),
+		await.PollBackoff(500*time.Millisecond),
 	)
 
 	// update schedule and unset search attributes
@@ -1941,7 +1941,7 @@ func (s *ScheduleSuite) TestBasics(chasmEnabled bool) {
 		s.Empty(describeResp.SearchAttributes.GetIndexedFields())
 	},
 		5*time.Second,
-		await.Poll(500*time.Millisecond),
+		await.PollBackoff(500*time.Millisecond),
 	)
 
 	// pause
@@ -2004,7 +2004,7 @@ func (s *ScheduleSuite) TestBasics(chasmEnabled bool) {
 		})
 		s.NoError(err)
 		s.Empty(listResp.Schedules)
-	}, 10*time.Second, await.Poll(1*time.Second))
+	}, 10*time.Second, await.PollBackoff(1*time.Second))
 }
 
 func (s *ScheduleSuite) TestInput(chasmEnabled bool) {
@@ -3218,7 +3218,7 @@ func (s *ScheduleSuite) TestListSchedulesFilterAndEntryFields(chasmEnabled bool)
 			ids = append(ids, e.ScheduleId)
 		}
 		s.Contains(ids, sid)
-	}, 15*time.Second, await.Poll(1*time.Second))
+	}, 15*time.Second, await.PollBackoff(1*time.Second))
 
 	// Filter for paused=false should not include this schedule.
 	s.Await(func(s *ScheduleSuite) {
@@ -3231,7 +3231,7 @@ func (s *ScheduleSuite) TestListSchedulesFilterAndEntryFields(chasmEnabled bool)
 		for _, e := range listResp.Schedules {
 			s.NotEqual(sid, e.ScheduleId)
 		}
-	}, 15*time.Second, await.Poll(1*time.Second))
+	}, 15*time.Second, await.PollBackoff(1*time.Second))
 }
 
 func (s *ScheduleSuite) TestListSchedulesFilterByScheduleId(chasmEnabled bool) {
@@ -3362,7 +3362,7 @@ func (s *ScheduleSuite) TestListSchedulesFilterByScheduleId(chasmEnabled bool) {
 				for _, want := range tc.wantIDs {
 					require.Contains(c, ids, want)
 				}
-			}, 15*time.Second, await.Poll(1*time.Second))
+			}, 15*time.Second, await.PollBackoff(1*time.Second))
 		})
 	}
 }
@@ -5130,7 +5130,7 @@ func (s *ScheduleV1Suite) TestNextTimeCache() {
 
 	// wait for at least 13 runs
 	const count = 13
-	s.AwaitTrue(func() bool { return runs.Load() >= count }, (count+10)*time.Second, await.Poll(500*time.Millisecond))
+	s.AwaitTrue(func() bool { return runs.Load() >= count }, (count+10)*time.Second, await.PollBackoff(500*time.Millisecond))
 
 	// there should be only four side effects for 13 runs, and only two mentioning "Next"
 	// (cache refills)
@@ -5184,7 +5184,7 @@ func getScheduleEntryFromVisibility(t *testing.T, env testcore.Env, sid string, 
 			}
 		}
 		require.FailNow(at, "schedule has not appeared in visibility")
-	}, 15*time.Second, await.Poll(1*time.Second))
+	}, 15*time.Second, await.PollBackoff(1*time.Second))
 	return slEntry
 }
 
@@ -5470,7 +5470,7 @@ func (s *ScheduleSuite) TestUnpauseResumesProcessing(chasmEnabled bool) {
 	s.NoError(err)
 
 	// Wait for the schedule to fire at least once, confirming it's running.
-	s.AwaitTrue(func() bool { return runs.Load() >= 1 }, 15*time.Second, await.Poll(500*time.Millisecond))
+	s.AwaitTrue(func() bool { return runs.Load() >= 1 }, 15*time.Second, await.PollBackoff(500*time.Millisecond))
 
 	// Pause.
 	_, err = env.FrontendClient().PatchSchedule(newContext(s.Context()), &workflowservice.PatchScheduleRequest{
@@ -5496,7 +5496,7 @@ func (s *ScheduleSuite) TestUnpauseResumesProcessing(chasmEnabled bool) {
 			stableSamples = 0
 		}
 		s.GreaterOrEqual(stableSamples, 6)
-	}, 15*time.Second, await.Poll(500*time.Millisecond))
+	}, 15*time.Second, await.PollBackoff(500*time.Millisecond))
 	runsBeforeUnpause := runs.Load()
 
 	// Unpause.

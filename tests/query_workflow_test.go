@@ -548,7 +548,7 @@ func (s *QueryWorkflowSuite) TestQueryWorkflow_QueryFailedWorkflowTask() {
 		default:
 			return failures.Load() >= 3
 		}
-	}, 10*time.Second, await.Poll(50*time.Millisecond))
+	}, 10*time.Second, await.PollFixed(50*time.Millisecond))
 	s.NoError(handlerErr, "SetQueryHandler failed")
 
 	_, err = env.SdkClient().QueryWorkflow(ctx, id, "", testname)

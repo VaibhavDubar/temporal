@@ -161,7 +161,8 @@ func (s *Suite[T]) Synctest(fn func(T)) {
 }
 
 // Await calls fn repeatedly until all assertions pass or timeout is reached.
-// Pass [await.Poll] to change the poll interval.
+// Polling backs off from 100ms to 2s. Pass [await.PollBackoff] to change where it starts, or
+// [await.PollFixed] for a constant interval.
 func (s *Suite[T]) Await(fn func(T), timeout time.Duration, opts ...await.Option) {
 	t := s.T()
 	await.Require(s.Context(), t, func(at *await.T) {
@@ -170,7 +171,8 @@ func (s *Suite[T]) Await(fn func(T), timeout time.Duration, opts ...await.Option
 }
 
 // Awaitf is like [Await] but includes a format string appended to the failure message.
-// A zero poll interval selects the default and a negative one panics.
+// The poll interval is where backoff starts, or a constant interval if it is
+// below 100ms. A zero poll interval selects the default and a negative one panics.
 func (s *Suite[T]) Awaitf(fn func(T), timeout, interval time.Duration, msg string, args ...any) {
 	t := s.T()
 	await.Requiref(s.Context(), t, func(at *await.T) {
@@ -181,14 +183,16 @@ func (s *Suite[T]) Awaitf(fn func(T), timeout, interval time.Duration, msg strin
 // AwaitTrue calls fn repeatedly until it returns true or timeout is reached.
 //
 // Use it for simple local predicates only. Do not use assertions or side effects; use [Await] instead.
-// Pass [await.Poll] to change the poll interval.
+// Polling backs off from 100ms to 2s. Pass [await.PollBackoff] to change where it starts, or
+// [await.PollFixed] for a constant interval.
 func (s *Suite[T]) AwaitTrue(fn func() bool, timeout time.Duration, opts ...await.Option) {
 	t := s.T()
 	await.RequireTrue(t, fn, timeout, opts...)
 }
 
 // AwaitTruef is like [AwaitTrue] but includes a format string appended to the failure message.
-// A zero poll interval selects the default and a negative one panics.
+// The poll interval is where backoff starts, or a constant interval if it is
+// below 100ms. A zero poll interval selects the default and a negative one panics.
 func (s *Suite[T]) AwaitTruef(fn func() bool, timeout, interval time.Duration, msg string, args ...any) {
 	await.RequireTruef(s.T(), fn, timeout, interval, msg, args...)
 }

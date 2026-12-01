@@ -12,34 +12,36 @@ import (
 
 const (
 	defaultPollInterval    = 100 * time.Millisecond
-	defaultMaxPollInterval = 5 * time.Second
+	defaultMaxPollInterval = 2 * time.Second
 )
 
 // pollFunc waits on attempt with some await call.
 type pollFunc func(ctx context.Context, tb *recordingTB, attempt func() bool)
 
-// pollGap returns the time between two attempts of poll, which fails the first one.
-// It runs in a synctest bubble, so the gap is exact.
-func pollGap(t *testing.T, poll pollFunc) time.Duration {
+// pollGaps returns the waits between the first five attempts of poll, which fails
+// the first four. It runs in a synctest bubble, so the gaps are exact.
+func pollGaps(t *testing.T, poll pollFunc) []time.Duration {
 	t.Helper()
-	var gap time.Duration
+	var gaps []time.Duration
 	synctest.Test(t, func(t *testing.T) {
 		var times []time.Time
 		attempt := func() bool {
 			times = append(times, time.Now())
-			return len(times) == 2
+			return len(times) == 5
 		}
 		tb := newRecordingTB()
 		tb.run(func() { poll(t.Context(), tb, attempt) })
 		require.False(t, tb.Failed())
-		gap = times[1].Sub(times[0])
+		for i := 1; i < len(times); i++ {
+			gaps = append(gaps, times[i].Sub(times[i-1]))
+		}
 	})
-	return gap
+	return gaps
 }
 
 func requireTrue(opts ...await.Option) pollFunc {
 	return func(_ context.Context, tb *recordingTB, attempt func() bool) {
-		await.RequireTrue(tb, attempt, time.Minute, opts...)
+		await.RequireTrue(tb, attempt, time.Hour, opts...)
 	}
 }
 
@@ -48,7 +50,7 @@ type pollCase struct {
 	env    string
 	maxEnv string
 	poll   pollFunc
-	want   time.Duration
+	want   []time.Duration
 }
 
 func runPollCases(t *testing.T, cases []pollCase) {
@@ -61,73 +63,106 @@ func runPollCases(t *testing.T, cases []pollCase) {
 			if tc.maxEnv != "" {
 				t.Setenv("AWAIT_MAX_POLL_INTERVAL", tc.maxEnv)
 			}
-			require.Equal(t, tc.want, pollGap(t, tc.poll))
+			require.Equal(t, tc.want, pollGaps(t, tc.poll))
 		})
 	}
+}
+
+// gaps lists durations in milliseconds.
+func gaps(milliseconds ...int) []time.Duration {
+	out := make([]time.Duration, len(milliseconds))
+	for i, ms := range milliseconds {
+		out[i] = time.Duration(ms) * time.Millisecond
+	}
+	return out
 }
 
 func TestConfig_PollInterval(t *testing.T) { //nolint:parallelsuitelint // t.Setenv forbids parallel tests
 	t.Run("default", func(t *testing.T) {
 		runPollCases(t, []pollCase{
 			{
-				name: "Require",
+				name: "Require backs off from 100ms to the maximum",
 				poll: func(ctx context.Context, tb *recordingTB, attempt func() bool) {
 					await.Require(ctx, tb, func(at *await.T) {
 						if !attempt() {
 							at.Fail()
 						}
-					}, time.Minute)
+					}, time.Hour)
 				},
-				want: defaultPollInterval,
+				want: gaps(100, 200, 400, 800),
 			},
-			{name: "RequireTrue", poll: requireTrue(), want: defaultPollInterval},
+			{name: "RequireTrue", poll: requireTrue(), want: gaps(100, 200, 400, 800)},
 			{
 				name: "zero interval in a formatted variant",
 				poll: func(_ context.Context, tb *recordingTB, attempt func() bool) {
-					await.RequireTruef(tb, attempt, time.Minute, 0, "waiting")
+					await.RequireTruef(tb, attempt, time.Hour, 0, "waiting")
 				},
-				want: defaultPollInterval,
+				want: gaps(100, 200, 400, 800),
 			},
 		})
 	})
 
-	t.Run("Poll option", func(t *testing.T) {
+	t.Run("PollBackoff", func(t *testing.T) {
 		runPollCases(t, []pollCase{
-			{name: "sets the interval", poll: requireTrue(await.Poll(250 * time.Millisecond)), want: 250 * time.Millisecond},
-			{name: "zero selects the default", poll: requireTrue(await.Poll(0)), want: defaultPollInterval},
-			{name: "above the maximum stays exact", poll: requireTrue(await.Poll(10 * time.Second)), want: 10 * time.Second},
+			{name: "starts at the interval", poll: requireTrue(await.PollBackoff(250 * time.Millisecond)), want: gaps(250, 500, 1000, 2000)},
+			{name: "zero selects the default", poll: requireTrue(await.PollBackoff(0)), want: gaps(100, 200, 400, 800)},
+			{name: "stops growing at the maximum", poll: requireTrue(await.PollBackoff(time.Second)), want: gaps(1000, 2000, 2000, 2000)},
+			{name: "above the maximum does not grow or shrink", poll: requireTrue(await.PollBackoff(10 * time.Second)), want: gaps(10000, 10000, 10000, 10000)},
+		})
+	})
+
+	t.Run("PollFixed", func(t *testing.T) {
+		runPollCases(t, []pollCase{
+			{name: "does not back off", poll: requireTrue(await.PollFixed(70 * time.Millisecond)), want: gaps(70, 70, 70, 70)},
+			{name: "is not capped", maxEnv: "20ms", poll: requireTrue(await.PollFixed(time.Second)), want: gaps(1000, 1000, 1000, 1000)},
 			{
-				name: "last one wins",
-				poll: requireTrue(await.Poll(time.Second), nil, await.Poll(40*time.Millisecond)),
-				want: 40 * time.Millisecond,
+				name: "the last option wins",
+				poll: requireTrue(await.PollBackoff(time.Second), nil, await.PollFixed(40*time.Millisecond)),
+				want: gaps(40, 40, 40, 40),
+			},
+			{
+				name: "a positional interval below 100ms is fixed",
+				poll: func(_ context.Context, tb *recordingTB, attempt func() bool) {
+					await.RequireTruef(tb, attempt, time.Hour, 10*time.Millisecond, "waiting")
+				},
+				want: gaps(10, 10, 10, 10),
+			},
+			{
+				name: "a positional interval of 100ms or more starts a backoff",
+				poll: func(_ context.Context, tb *recordingTB, attempt func() bool) {
+					await.RequireTruef(tb, attempt, time.Hour, 500*time.Millisecond, "waiting")
+				},
+				want: gaps(500, 1000, 2000, 2000),
 			},
 		})
 	})
 
 	t.Run("AWAIT_POLL_INTERVAL", func(t *testing.T) {
 		runPollCases(t, []pollCase{
-			{name: "overrides the default", env: "30ms", poll: requireTrue(), want: 30 * time.Millisecond},
-			{name: "loses to Poll", env: "30ms", poll: requireTrue(await.Poll(70 * time.Millisecond)), want: 70 * time.Millisecond},
+			{name: "moves where the default starts", env: "30ms", poll: requireTrue(), want: gaps(30, 60, 120, 240)},
+			{name: "loses to PollFixed", env: "30ms", poll: requireTrue(await.PollFixed(70 * time.Millisecond)), want: gaps(70, 70, 70, 70)},
+			{name: "loses to PollBackoff", env: "30ms", poll: requireTrue(await.PollBackoff(250 * time.Millisecond)), want: gaps(250, 500, 1000, 2000)},
 		})
 	})
 
 	t.Run("AWAIT_MAX_POLL_INTERVAL", func(t *testing.T) {
 		runPollCases(t, []pollCase{
-			{name: "caps the default", maxEnv: "20ms", poll: requireTrue(), want: 20 * time.Millisecond},
-			{name: "caps AWAIT_POLL_INTERVAL", env: "1s", maxEnv: "300ms", poll: requireTrue(), want: 300 * time.Millisecond},
-			{name: "caps AWAIT_POLL_INTERVAL at the default maximum", env: "10s", poll: requireTrue(), want: defaultMaxPollInterval},
-			{name: "a raised cap admits AWAIT_POLL_INTERVAL", env: "10s", maxEnv: "30s", poll: requireTrue(), want: 10 * time.Second},
-			{name: "does not cap an explicit Poll", maxEnv: "200ms", poll: requireTrue(await.Poll(time.Second)), want: time.Second},
+			{name: "caps the default", maxEnv: "300ms", poll: requireTrue(), want: gaps(100, 200, 300, 300)},
+			{name: "caps an explicit PollBackoff", maxEnv: "1s", poll: requireTrue(await.PollBackoff(400 * time.Millisecond)), want: gaps(400, 800, 1000, 1000)},
+			{name: "raises the cap", maxEnv: "10s", poll: requireTrue(await.PollBackoff(time.Second)), want: gaps(1000, 2000, 4000, 8000)},
+			{name: "does not shorten a start above it", maxEnv: "200ms", env: "1s", poll: requireTrue(), want: gaps(1000, 1000, 1000, 1000)},
 		})
 	})
 
-	t.Run("negative interval panics", func(t *testing.T) {
-		const msg = "await: negative poll interval -1ms"
-		t.Run("Poll", func(t *testing.T) {
-			require.PanicsWithValue(t, msg, func() { await.Poll(-time.Millisecond) })
+	t.Run("invalid intervals panic", func(t *testing.T) {
+		t.Run("negative PollBackoff", func(t *testing.T) {
+			require.PanicsWithValue(t, "await: negative poll interval -1ms", func() { await.PollBackoff(-time.Millisecond) })
 		})
-		t.Run("formatted variant", func(t *testing.T) {
-			require.PanicsWithValue(t, msg, func() {
+		t.Run("non-positive PollFixed", func(t *testing.T) {
+			require.PanicsWithValue(t, "await: non-positive fixed poll interval 0s", func() { await.PollFixed(0) })
+		})
+		t.Run("negative formatted variant", func(t *testing.T) {
+			require.PanicsWithValue(t, "await: negative poll interval -1ms", func() {
 				await.RequireTruef(newRecordingTB(), func() bool { return true }, time.Second, -time.Millisecond, "waiting")
 			})
 		})

@@ -48,14 +48,16 @@ const postAwaitTimeoutReserve = 10 * time.Second
 // Pass the *await.T to require.*/assert.* — failures cause a retry, not a
 // test failure. Use t.Context() inside the callback to honor the timeout.
 //
-// Pass [Poll] to change the poll interval.
+// Polling backs off from 100ms to 2s. Pass [PollBackoff] to change where it starts, or
+// [PollFixed] for a constant interval.
 func Require(ctx context.Context, tb testing.TB, condition func(*T), timeout time.Duration, opts ...Option) {
 	tb.Helper()
 	run(ctx, tb, condition, legacyConfig(timeout, 0, "").with(opts), "Require", requireMisuseHint, true)
 }
 
 // Requiref is like [Require] but adds a formatted message to the timeout
-// failure. A zero poll interval selects the default and a negative one panics.
+// failure. The poll interval is where backoff starts, or a constant interval if it is
+// below 100ms. A zero poll interval selects the default and a negative one panics.
 func Requiref(ctx context.Context, tb testing.TB, condition func(*T), timeout, pollInterval time.Duration, msg string, args ...any) {
 	tb.Helper()
 	run(ctx, tb, condition, legacyConfig(timeout, pollInterval, fmt.Sprintf(msg, args...)), "Requiref", requireMisuseHint, true)
@@ -176,7 +178,7 @@ func run(
 		}
 
 		// Wait for pollInterval, or context is canceled or deadline is reached.
-		sleep(awaitCtx, deadline, cfg.pollInterval)
+		sleep(awaitCtx, deadline, cfg.pollAfter(report.attempts))
 	}
 }
 

@@ -155,7 +155,7 @@ func (s *ActivityAPIUpdateSuite) TestClient() {
 					s.NoError(err)
 					s.Len(description.GetPendingActivities(), 1)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 10*time.Second, await.Poll(500*time.Millisecond))
+				}, 10*time.Second, await.PollBackoff(500*time.Millisecond))
 
 				_, err = api.update(ctx, env, workflowRun.GetID(), "activity-id",
 					&activitypb.ActivityOptions{
@@ -386,7 +386,7 @@ func (s *ActivityAPIUpdateSuite) TestClient() {
 					s.NoError(err)
 					s.Len(description.GetPendingActivities(), 1)
 					s.Equal(int32(1), startedActivityCount.Load())
-				}, 10*time.Second, await.Poll(500*time.Millisecond))
+				}, 10*time.Second, await.PollBackoff(500*time.Millisecond))
 
 				// update activity options, set retry policy to 1000 attempts
 				_, err = api.update(ctx, env, workflowRun.GetID(), "activity-id",
@@ -499,7 +499,7 @@ func (s *ActivityAPIUpdateSuite) TestExecutionOptions() {
 			s.NoError(err)
 			s.Len(description.GetPendingActivities(), 1)
 			s.Equal(int32(1), startedActivityCount.Load())
-		}, 10*time.Second, await.Poll(500*time.Millisecond))
+		}, 10*time.Second, await.PollBackoff(500*time.Millisecond))
 
 		resp, err := env.FrontendClient().UpdateActivityExecutionOptions(ctx, &workflowservice.UpdateActivityExecutionOptionsRequest{
 			Namespace:  env.Namespace().String(),
@@ -691,7 +691,7 @@ func (s *ActivityAPIUpdateSuite) TestExecutionOptions() {
 			s.NoError(err)
 			s.Len(description.GetPendingActivities(), 1)
 			s.Equal(int32(1), startedActivityCount.Load())
-		}, 10*time.Second, await.Poll(500*time.Millisecond))
+		}, 10*time.Second, await.PollBackoff(500*time.Millisecond))
 
 		// Update max attempts to 1000.
 		resp, err := env.FrontendClient().UpdateActivityExecutionOptions(ctx, &workflowservice.UpdateActivityExecutionOptionsRequest{

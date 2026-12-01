@@ -370,7 +370,7 @@ func (s *ActivityAPIBatchResetClientTestSuite) TestActivityBatchReset_RunningWor
 		})
 		s.NoError(err)
 		s.Len(listResp.GetExecutions(), workflowCount)
-	}, 5*time.Second, await.Poll(500*time.Millisecond))
+	}, 5*time.Second, await.PollBackoff(500*time.Millisecond))
 
 	jobID := uuid.NewString()
 	_, err := env.SdkClient().WorkflowService().StartBatchOperation(s.Context(), &workflowservice.StartBatchOperationRequest{
