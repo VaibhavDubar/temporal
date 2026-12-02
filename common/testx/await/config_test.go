@@ -121,18 +121,11 @@ func TestConfig_PollInterval(t *testing.T) { //nolint:parallelsuitelint // t.Set
 				want: gaps(40, 40, 40, 40),
 			},
 			{
-				name: "a positional interval below 100ms is fixed",
-				poll: func(_ context.Context, tb *recordingTB, attempt func() bool) {
-					await.RequireTruef(tb, attempt, time.Hour, 10*time.Millisecond, "waiting")
-				},
-				want: gaps(10, 10, 10, 10),
-			},
-			{
-				name: "a positional interval of 100ms or more starts a backoff",
+				name: "a positional interval is fixed",
 				poll: func(_ context.Context, tb *recordingTB, attempt func() bool) {
 					await.RequireTruef(tb, attempt, time.Hour, 500*time.Millisecond, "waiting")
 				},
-				want: gaps(500, 1000, 2000, 2000),
+				want: gaps(500, 500, 500, 500),
 			},
 		})
 	})
