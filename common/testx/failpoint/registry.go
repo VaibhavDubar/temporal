@@ -26,6 +26,10 @@ type Registry struct {
 	// rules holds the rules that SetRules set, nil when there are none. Executions read it without
 	// a lock; SetRules replaces it whole.
 	rules atomic.Pointer[ruleList]
+
+	// observers is nil without observers; Observe replaces it as a whole, under observersMu.
+	observers   atomic.Pointer[[]*observer]
+	observersMu sync.Mutex
 }
 
 // NewRegistry creates a new failpoint registry for testing.

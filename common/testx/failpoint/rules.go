@@ -70,7 +70,7 @@ func (r *Registry) SetRules(seed uint64, rules []Rule) error {
 	if prev != nil && prev.seed == seed && slices.EqualFunc(prev.rules, rules, func(a *ruleState, b Rule) bool { return a.Rule == b }) {
 		return nil
 	}
-	next := &ruleList{seed: seed, rules: make([]*ruleState, len(rules))}
+	next := &ruleList{reg: r, seed: seed, rules: make([]*ruleState, len(rules))}
 	for i, rule := range rules {
 		if prev != nil && prev.seed == seed {
 			if j := slices.IndexFunc(prev.rules, func(s *ruleState) bool { return s.Rule == rule }); j >= 0 {
@@ -159,7 +159,7 @@ func (r *Registry) fireRule(name string, scope Scope) bool {
 	}
 	for _, c := range list.candidates(name) {
 		if c.rule.Scope.matches(scope) {
-			return c.fire(list.seed, scope)
+			return c.fire(list, name, scope)
 		}
 	}
 	return false
@@ -167,11 +167,15 @@ func (r *Registry) fireRule(name string, scope Scope) bool {
 
 // ruleList is one version of the rules. Only its caches and counters change.
 type ruleList struct {
+	reg   *Registry
 	seed  uint64
 	rules []*ruleState
 	// byName caches the matching rules per key name. It is unbounded: key names come from code, never
 	// from request data such as an HTTP path.
 	byName syncMap[string, []candidate]
+	// missMu serializes the first execution of each name, which reports its activations before
+	// any execution can use them.
+	missMu sync.Mutex
 }
 
 // ruleState is a rule with its state. The state lasts until the rule or the seed changes: a new
@@ -216,6 +220,11 @@ func (l *ruleList) candidates(name string) []candidate {
 	if cs, ok := l.byName.load(name); ok {
 		return cs
 	}
+	l.missMu.Lock()
+	defer l.missMu.Unlock()
+	if cs, ok := l.byName.load(name); ok {
+		return cs
+	}
 	keysMu.Lock()
 	noChaos := declaredKeys[name].noChaos
 	keysMu.Unlock()
@@ -224,28 +233,37 @@ func (l *ruleList) candidates(name string) []candidate {
 		if !rule.matchesName(name) || (noChaos && rule.isPattern()) {
 			continue
 		}
-		cs = append(cs, candidate{rule: rule, key: rule.state(l.seed, name)})
+		st, created := rule.state(l.seed, name)
+		if created {
+			l.reg.emitActivation(name, rule.Rule, st.activated)
+		}
+		cs = append(cs, candidate{rule: rule, key: st})
 	}
-	cs, _ = l.byName.loadOrStore(name, cs)
+	l.byName.loadOrStore(name, cs)
 	return cs
 }
 
-func (r *ruleState) state(seed uint64, name string) *nameState {
-	if st, ok := r.names.load(name); ok {
-		return st
+// state returns the state of the name under the rule, and whether this call created it.
+func (r *ruleState) state(seed uint64, name string) (st *nameState, created bool) {
+	if existing, ok := r.names.load(name); ok {
+		return existing, false
 	}
 	mix := nameMix(name)
-	st, _ := r.names.loadOrStore(name, &nameState{activated: draw(seed, mix, 0) < r.ActivationProbability, nameMix: mix})
-	return st
+	st, loaded := r.names.loadOrStore(name, &nameState{activated: draw(seed, mix, 0) < r.ActivationProbability, nameMix: mix})
+	return st, !loaded
 }
 
 // fire numbers an execution in the scope and reports whether it fires.
-func (c candidate) fire(seed uint64, scope Scope) bool {
+func (c candidate) fire(list *ruleList, name string, scope Scope) bool {
 	if !c.key.activated {
 		return false
 	}
 	n := c.key.counter(scope).Add(1)
-	return draw(seed, c.key.nameMix, n) < c.rule.Probability
+	if draw(list.seed, c.key.nameMix, n) >= c.rule.Probability {
+		return false
+	}
+	list.reg.emitFire(name, scope, n, &c.rule.Rule)
+	return true
 }
 
 func (k *nameState) counter(scope Scope) *atomic.Uint64 {

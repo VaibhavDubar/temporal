@@ -5,8 +5,11 @@ package failpointrules
 import (
 	"context"
 	"fmt"
+	"io"
 	"math/rand/v2"
+	"os"
 	"slices"
+	"time"
 
 	"go.temporal.io/server/common/dynamicconfig"
 	"go.temporal.io/server/common/log"
@@ -44,11 +47,18 @@ func newApplierFromParams(p params) *applier {
 	return newApplier(p.FailpointRegistry, p.Client, p.Logger)
 }
 
+// defaultTraceDrainTimeout bounds how long stop waits for the trace to be written.
+const defaultTraceDrainTimeout = 5 * time.Second
+
 type applier struct {
 	registry *failpoint.Registry
 	client   dynamicconfig.Client
 	logger   log.Logger
 	watcher  *configWatcher
+	// traceOut is where the chaos trace goes, os.Stdout if nil.
+	traceOut io.Writer
+	// traceDrainTimeout bounds how long stop waits for the trace.
+	traceDrainTimeout time.Duration
 
 	// The fields below are only used by applyValue, which the watcher serializes.
 
@@ -58,10 +68,12 @@ type applier struct {
 	// seed and rules are the ones last applied.
 	seed  uint64
 	rules []failpoint.Rule
+	// stopTrace stops the observer that writes the trace. It is nil until rules were applied.
+	stopTrace func(context.Context) error
 }
 
 func newApplier(registry *failpoint.Registry, client dynamicconfig.Client, logger log.Logger) *applier {
-	a := &applier{registry: registry, client: client, logger: logger}
+	a := &applier{registry: registry, client: client, logger: logger, traceDrainTimeout: defaultTraceDrainTimeout}
 	a.watcher = newConfigWatcher(client, dynamicconfig.TestingFailpointRules.Key(), a.applyValue, func(err error) {
 		logger.Error("Keeping the previous failpoint rules", tag.Error(invalidValueError(err)))
 	})
@@ -83,13 +95,37 @@ func (a *applier) start(context.Context) error {
 
 // stop removes the rules the applier installed and leaves rules that someone else put on the
 // registry. The watcher waits for a running apply and ignores later ones, so no apply sets rules
-// after the removal.
-func (a *applier) stop(context.Context) error {
+// after the removal. Writing the queued trace takes at most the trace drain timeout, whatever the
+// context allows, because the server stops with a context that has no deadline.
+func (a *applier) stop(ctx context.Context) error {
 	a.watcher.Stop()
-	if len(a.rules) == 0 {
-		return nil
+	var err error
+	if len(a.rules) > 0 {
+		err = a.registry.SetRules(0, nil)
 	}
-	return a.registry.SetRules(0, nil)
+	// The watcher is stopped, so nothing else touches stopTrace.
+	if a.stopTrace != nil {
+		ctx, cancel := context.WithTimeout(ctx, a.traceDrainTimeout)
+		defer cancel()
+		if traceErr := a.stopTrace(ctx); traceErr != nil {
+			a.logger.Warn("Dropped failpoint trace lines that were not written before shutdown", tag.Error(traceErr))
+		}
+	}
+	return err
+}
+
+// startTrace starts writing the chaos trace, once. It runs before the first rules are set, so the
+// trace has the activations of those rules. Tests print a lot, so a server without rules does not
+// trace.
+func (a *applier) startTrace() {
+	if a.stopTrace != nil {
+		return
+	}
+	out := a.traceOut
+	if out == nil {
+		out = os.Stdout
+	}
+	a.stopTrace = a.registry.Observe(failpoint.TraceTo(out))
 }
 
 func (a *applier) applyValue(raw any) error {
@@ -106,6 +142,9 @@ func (a *applier) applyValue(raw any) error {
 	// already has rules.
 	if len(rules) == 0 && len(a.rules) == 0 {
 		return nil
+	}
+	if len(rules) > 0 {
+		a.startTrace()
 	}
 	if err := a.registry.SetRules(seed, rules); err != nil {
 		return err

@@ -1,7 +1,10 @@
 package failpointrules
 
 import (
+	"context"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.temporal.io/server/common/dynamicconfig"
@@ -12,6 +15,10 @@ import (
 )
 
 var testKey = failpoint.NewSwitch("failpointrules.test", "A key of the tests of failpointrules.")
+
+type writerFunc func([]byte) (int, error)
+
+func (f writerFunc) Write(p []byte) (int, error) { return f(p) }
 
 func rulesValue(seed any, key string, probability any) map[string]any {
 	if probability == nil {
@@ -101,6 +108,48 @@ func TestApplier(t *testing.T) {
 		client.OverrideSetting(dynamicconfig.TestingFailpointRules, nil)
 		require.NoError(t, a.watcher.Update())
 		require.False(t, testKey.Trip(registry))
+	})
+
+	t.Run("traces the decisions of the rules that the setting has", func(t *testing.T) {
+		t.Parallel()
+		a, registry, _ := newTestApplier(t, rulesValue(1, testKey.Name(), nil))
+		var out strings.Builder
+		a.traceOut = &out
+		require.NoError(t, a.start(t.Context()))
+		require.True(t, testKey.Trip(registry))
+		require.NoError(t, a.stop(t.Context()))
+
+		lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+		require.Len(t, lines, 2)
+		for _, line := range lines {
+			require.True(t, strings.HasPrefix(line, "CHAOS "), line)
+		}
+		require.Contains(t, lines[0], "event=activation")
+		require.Contains(t, lines[1], "event=fire")
+	})
+
+	t.Run("stop does not wait for a trace that cannot be written", func(t *testing.T) {
+		t.Parallel()
+		a, registry, _ := newTestApplier(t, rulesValue(1, testKey.Name(), nil))
+		release := make(chan struct{})
+		defer close(release)
+		a.traceOut = writerFunc(func(p []byte) (int, error) { <-release; return len(p), nil })
+		a.traceDrainTimeout = 20 * time.Millisecond
+		require.NoError(t, a.start(t.Context()))
+		require.True(t, testKey.Trip(registry))
+		// The server stops with a context that has no deadline.
+		require.NoError(t, a.stop(context.Background()))
+	})
+
+	t.Run("does not trace without rules", func(t *testing.T) {
+		t.Parallel()
+		a, registry, _ := newTestApplier(t, nil)
+		var out strings.Builder
+		a.traceOut = &out
+		require.NoError(t, a.start(t.Context()))
+		require.False(t, testKey.Trip(registry))
+		require.NoError(t, a.stop(t.Context()))
+		require.Empty(t, out.String())
 	})
 
 	t.Run("stop removes the rules and ignores later updates", func(t *testing.T) {

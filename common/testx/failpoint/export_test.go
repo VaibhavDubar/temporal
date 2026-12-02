@@ -22,3 +22,6 @@ func (f *SwitchFailpoint) State() State {
 func UndeclaredSwitch(name string) Switch {
 	return Switch{name: name}
 }
+
+// ObserverQueueSize is the number of events that an observer can hold.
+const ObserverQueueSize = observerQueueSize
