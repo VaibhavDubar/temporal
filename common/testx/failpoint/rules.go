@@ -126,6 +126,9 @@ func requireDeclared(name string) error {
 	keysMu.Lock()
 	defer keysMu.Unlock()
 	if info, ok := declaredKeys[name]; ok {
+		if info.valueType != nil {
+			return fmt.Errorf("failpoint rule key %q is a value key; rules fire only switches", name)
+		}
 		if info.noChaos {
 			return fmt.Errorf("failpoint rule key %q is declared NoChaos; rules never fire it", name)
 		}
@@ -235,11 +238,11 @@ func (l *ruleList) candidates(name string) []candidate {
 		return cs
 	}
 	keysMu.Lock()
-	noChaos := declaredKeys[name].noChaos
+	info := declaredKeys[name]
 	keysMu.Unlock()
 	var cs []candidate
 	for _, rule := range l.rules {
-		if !rule.matchesName(name) || (noChaos && rule.isPattern()) {
+		if !rule.matchesName(name) || info.valueType != nil || (info.noChaos && rule.isPattern()) {
 			continue
 		}
 		st, created := rule.state(l.seed, name)
@@ -271,7 +274,7 @@ func (c candidate) fire(list *ruleList, name string, scope Scope) bool {
 	if draw(list.seed, c.key.nameMix, n) >= c.rule.Probability {
 		return false
 	}
-	list.reg.emitFire(name, scope, n, &c.rule.Rule)
+	list.reg.emitFire(name, scope, n, &c.rule.Rule, ActionOn)
 	return true
 }
 

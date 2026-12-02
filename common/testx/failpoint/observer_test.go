@@ -84,6 +84,26 @@ func (s *observerSuite) TestObserverSeesRulesAndFailpoints() {
 	}, stop())
 }
 
+func (s *observerSuite) TestObserverSeesTheActionOfAFailpoint() {
+	registry := failpoint.NewRegistry()
+	fp := failpoint.New(intKey)
+	registry.Set(fp, failpoint.AnyScope)
+	stop := s.observe(registry)
+
+	fp.Return(1)
+	_, _ = intKey.Execute(registry)
+	fp.Pause(time.Nanosecond)
+	_, _ = intKey.Execute(registry)
+	fp.Call(func() int { return 2 })
+	_, _ = intKey.Execute(registry)
+
+	var actions []failpoint.Action
+	for _, e := range stop() {
+		actions = append(actions, e.Action)
+	}
+	s.Equal([]failpoint.Action{failpoint.ActionReturn, failpoint.ActionPause, failpoint.ActionCall}, actions)
+}
+
 func (s *observerSuite) TestNoEventsWithoutFires() {
 	registry := failpoint.NewRegistry()
 	s.NoError(registry.SetRules(1, []failpoint.Rule{{Key: "test.*", ActivationProbability: 1}}))

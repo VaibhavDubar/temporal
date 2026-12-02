@@ -30,6 +30,10 @@ func TestWildcardRuleSkipsNoChaosKeys(t *testing.T) {
 	keys := failpoint.Keys()
 	require.NotEmpty(t, keys)
 	for _, key := range keys {
+		if key.ValueType != nil {
+			// Rules fire only switches.
+			continue
+		}
 		fired := key.Switch.Trip(registry)
 		switch key.Class {
 		case failpoint.KeyClassNoChaos:

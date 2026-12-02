@@ -119,7 +119,7 @@ func (r *Registry) setObservers(l []*observer) {
 
 // emitFire reports a fire to the observers. It costs one atomic load without observers.
 // rule is the rule that decided, nil for a registered failpoint.
-func (r *Registry) emitFire(name string, scope Scope, execution uint64, rule *Rule) {
+func (r *Registry) emitFire(name string, scope Scope, execution uint64, rule *Rule, action Action) {
 	if r.observers.Load() == nil {
 		return
 	}
@@ -130,7 +130,7 @@ func (r *Registry) emitFire(name string, scope Scope, execution uint64, rule *Ru
 		}
 		sb.WriteString(v.dimension.name + "=" + v.value)
 	}
-	e := Event{Kind: EventFire, Name: name, Scope: sb.String(), Execution: execution, Action: ActionOn}
+	e := Event{Kind: EventFire, Name: name, Scope: sb.String(), Execution: execution, Action: action}
 	if rule != nil {
 		e.Rule, e.Pattern, e.ScopeMatch = true, rule.Key, rule.scopeMatch()
 	}
