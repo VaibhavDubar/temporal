@@ -47,7 +47,7 @@ func (s *FunctionalClustersTestSuite) TestNaturallyBufferedInputsFlushedAndReapp
 			history := s.getWorkflowHistory(t.Context(), t.AssertionT(), 1, ns, execution)
 			require.NotEmpty(t, history)
 			require.Equal(t, enumspb.EVENT_TYPE_ACTIVITY_TASK_SCHEDULED, history[len(history)-1].EventType)
-		}, await.Timeout(replicationWaitTime), await.PollFixed(replicationCheckInterval))
+		}, replicationAwait)
 
 		replicationToOldActive := s.blockReplicationForWorkflow(0, workflowID)
 		replicationToNewActive := s.blockReplicationForWorkflow(1, workflowID)
@@ -122,7 +122,7 @@ func (s *FunctionalClustersTestSuite) TestNaturallyBufferedInputsFlushedAndReapp
 			sourceHistory := s.getWorkflowHistory(t.Context(), t.AssertionT(), 0, ns, execution)
 			targetHistory := s.getWorkflowHistory(t.Context(), t.AssertionT(), 1, ns, execution)
 			require.Equal(t, targetHistory, sourceHistory)
-		}, await.Timeout(replicationWaitTime), await.PollFixed(replicationCheckInterval))
+		}, replicationAwait)
 
 		finalHistory := s.getWorkflowHistory(ctx, s.T(), 1, ns, execution)
 		s.Require().Equal(1, countBufferedEventType(finalHistory, enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ADMITTED))
@@ -191,7 +191,7 @@ func (s *FunctionalClustersTestSuite) TestNaturallyBufferedActivityOutcomesFlush
 		await.Require(ctx, s.T(), func(t *await.T) {
 			history := s.getWorkflowHistory(t.Context(), t.AssertionT(), 1, ns, execution)
 			require.Positive(t, findActivityScheduledEventID(history, "canceled"))
-		}, await.Timeout(replicationWaitTime), await.PollFixed(replicationCheckInterval))
+		}, replicationAwait)
 
 		replicationToOldActive := s.blockReplicationForWorkflow(0, workflowID)
 		replicationToNewActive := s.blockReplicationForWorkflow(1, workflowID)
@@ -285,7 +285,7 @@ func (s *FunctionalClustersTestSuite) TestNaturallyBufferedChildWorkflowOutcomes
 		await.Require(ctx, s.T(), func(t *await.T) {
 			history := s.getWorkflowHistory(t.Context(), t.AssertionT(), 1, ns, execution)
 			require.NotEmpty(t, history)
-		}, await.Timeout(replicationWaitTime), await.PollFixed(replicationCheckInterval))
+		}, replicationAwait)
 
 		replicationToOldActive := s.blockReplicationForWorkflow(0, workflowID)
 		replicationToNewActive := s.blockReplicationForWorkflow(1, workflowID)
@@ -410,7 +410,7 @@ func (s *FunctionalClustersTestSuite) TestNaturallyBufferedExternalWorkflowOutco
 		await.Require(ctx, s.T(), func(t *await.T) {
 			history := s.getWorkflowHistory(t.Context(), t.AssertionT(), 1, ns, execution)
 			require.NotEmpty(t, history)
-		}, await.Timeout(replicationWaitTime), await.PollFixed(replicationCheckInterval))
+		}, replicationAwait)
 		replicationToOldActive := s.blockReplicationForWorkflow(0, workflowID)
 		replicationToNewActive := s.blockReplicationForWorkflow(1, workflowID)
 
@@ -429,7 +429,7 @@ func (s *FunctionalClustersTestSuite) TestNaturallyBufferedExternalWorkflowOutco
 		await.Require(ctx, s.T(), func(t *await.T) {
 			history := s.getWorkflowHistory(t.Context(), t.AssertionT(), 0, ns, signalTargetExecution)
 			require.True(t, hasSignalNamed(history, "successful-external-signal"))
-		}, await.Timeout(replicationWaitTime), await.PollFixed(replicationCheckInterval))
+		}, replicationAwait)
 
 		expectedTypes := []enumspb.EventType{
 			enumspb.EVENT_TYPE_REQUEST_CANCEL_EXTERNAL_WORKFLOW_EXECUTION_FAILED,

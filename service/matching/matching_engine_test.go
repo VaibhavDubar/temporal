@@ -596,7 +596,7 @@ func (s *matchingEngineSuite) testFailAddTaskWithHistoryError(
 		}
 		return false
 	}
-	await.RequireTrue(s.T(), pollerReady, await.Timeout(5*time.Second), await.PollFixed(10*time.Millisecond))
+	await.RequireTrue(s.T(), pollerReady, awaitQuickly)
 
 	recordWorkflowTaskStartedResponse := &historyservice.RecordWorkflowTaskStartedResponse{
 		PreviousStartedEventId:     scheduledEventID,
@@ -1378,7 +1378,7 @@ func (s *matchingEngineSuite) TestQueryWorkflowAssignedStickyWithoutPollers() {
 				data.lock.Lock()
 				defer data.lock.Unlock()
 				require.Equal(t, 1, data.tasks.Len())
-			}, await.Timeout(5*time.Second), await.PollFixed(10*time.Millisecond))
+			}, awaitQuickly)
 			require.False(t, queryResult.Ready())
 
 			pm, _, err = s.matchingEngine.getTaskQueuePartitionManager(ctx, partition, false, loadCauseUnspecified)
@@ -1442,7 +1442,7 @@ func (s *matchingEngineSuite) TestRespondQueryTaskCompleted_RejectsOtherNamespac
 		}, metrics.NoopMetricsHandler)
 		require.NoError(t, err)
 		require.NotNil(t, pollResp.GetQuery())
-	}, await.Timeout(5*time.Second), await.PollFixed(10*time.Millisecond))
+	}, awaitQuickly)
 
 	queryToken, err := s.matchingEngine.tokenSerializer.DeserializeQueryTaskToken(pollResp.GetTaskToken())
 	s.NoError(err)
@@ -1506,7 +1506,7 @@ func (s *matchingEngineSuite) TestRespondNexusTask_RejectsOtherNamespace() {
 					}, metrics.NoopMetricsHandler)
 					require.NoError(t, err)
 					require.NotNil(t, pollResp.GetResponse())
-				}, await.Timeout(5*time.Second), await.PollFixed(10*time.Millisecond))
+				}, awaitQuickly)
 
 				nexusToken, err := s.matchingEngine.tokenSerializer.DeserializeNexusTaskToken(pollResp.GetResponse().GetTaskToken())
 				s.NoError(err)
@@ -4051,7 +4051,7 @@ func (s *matchingEngineSuite) expectEmptyBacklog(ptq *PhysicalTaskQueueKey) {
 	pqMgr := s.getPhysicalTaskQueueManagerImplFromKey(ptq)
 	await.Require(context.Background(), s.T(), func(t *await.T) {
 		t.Require().Zero(totalApproximateBacklogCount(pqMgr.backlogMgr))
-	}, await.Timeout(5*time.Second), await.PollFixed(10*time.Millisecond))
+	}, awaitQuickly)
 }
 
 func (s *matchingEngineSuite) addConsumeAllWorkflowTasksNonConcurrently(taskCount int) {

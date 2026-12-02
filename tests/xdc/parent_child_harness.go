@@ -1204,7 +1204,7 @@ func (r *parentChildScenarioRuntime) forceFailover(ctx context.Context, target p
 			require.NoError(t, describeErr)
 			require.Equal(t, targetCluster, resp.GetReplicationConfig().GetActiveClusterName())
 		}
-	}, await.Timeout(replicationWaitTime), await.PollFixed(replicationCheckInterval))
+	}, replicationAwait)
 	r.suite.waitForNamespaceCacheRefresh()
 	r.activeClusterIndex = targetClusterIndex
 	r.tracef("  active cluster is now %d (%s)", targetClusterIndex, targetCluster)

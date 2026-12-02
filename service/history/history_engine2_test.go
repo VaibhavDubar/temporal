@@ -89,6 +89,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
+// awaitQuickly polls in-memory state every 10ms for up to 10s.
+var awaitQuickly = await.Options(await.Timeout(10*time.Second), await.PollFixed(10*time.Millisecond))
+
 type (
 	replacementEventCheckingShard struct {
 		historyi.ShardContext
@@ -3896,7 +3899,7 @@ func (s *engine2Suite) TestVerifyFirstWorkflowTaskScheduled_ResendChildAsync() {
 	}
 	await.RequireTrue(s.T(), func() bool {
 		return len(parentChildOutcomes(capture)) >= 3
-	}, await.Timeout(10*time.Second), await.PollFixed(10*time.Millisecond))
+	}, awaitQuickly)
 	s.Require().Equal([]string{
 		string(wideevents.ParentChildOutcomeScheduled),
 		string(wideevents.ParentChildOutcomeStarted),
@@ -3944,7 +3947,7 @@ func (s *engine2Suite) TestVerifyFirstWorkflowTaskScheduled_ResendChildSourceNot
 	s.Require().ErrorAs(err, new(*serviceerror.NotFound))
 	await.RequireTrue(s.T(), func() bool {
 		return len(parentChildOutcomes(capture)) >= 3
-	}, await.Timeout(10*time.Second), await.PollFixed(10*time.Millisecond))
+	}, awaitQuickly)
 	s.Require().Equal([]string{
 		string(wideevents.ParentChildOutcomeScheduled),
 		string(wideevents.ParentChildOutcomeStarted),
@@ -4250,7 +4253,7 @@ func (s *engine2Suite) TestVerifyFirstWorkflowTaskScheduled_ResendChildDeduped()
 	}
 	await.RequireTrue(s.T(), func() bool {
 		return len(parentChildOutcomes(eventCapture)) >= 4
-	}, await.Timeout(10*time.Second), await.PollFixed(10*time.Millisecond))
+	}, awaitQuickly)
 	s.Require().Equal([]string{
 		string(wideevents.ParentChildOutcomeScheduled),
 		string(wideevents.ParentChildOutcomeStarted),
@@ -4584,7 +4587,7 @@ func (s *engine2Suite) TestVerifyChildExecutionCompletionRecorded_ResendParentAs
 	}
 	await.RequireTrue(s.T(), func() bool {
 		return len(parentChildOutcomes(capture)) >= 3
-	}, await.Timeout(10*time.Second), await.PollFixed(10*time.Millisecond))
+	}, awaitQuickly)
 	s.Require().Equal([]string{
 		string(wideevents.ParentChildOutcomeScheduled),
 		string(wideevents.ParentChildOutcomeStarted),
@@ -4642,7 +4645,7 @@ func (s *engine2Suite) TestVerifyChildExecutionCompletionRecorded_ResendParentAs
 	await.RequireTrue(s.T(), func() bool {
 		missingOn, ok := s.resendScheduler.SourceNotFound(parentKey)
 		return ok && missingOn == cluster.TestCurrentClusterName
-	}, await.Timeout(10*time.Second), await.PollFixed(10*time.Millisecond))
+	}, awaitQuickly)
 
 	_, err = s.historyEngine.VerifyChildExecutionCompletionRecorded(metrics.AddMetricsContext(context.Background()), request)
 	s.Require().NoError(err)
@@ -4742,7 +4745,7 @@ func (s *engine2Suite) TestVerifyChildExecutionCompletionRecorded_ResendParentAs
 	await.RequireTrue(s.T(), func() bool {
 		missingOn, ok := s.resendScheduler.SourceNotFound(parentKey)
 		return ok && missingOn == cluster.TestCurrentClusterName
-	}, await.Timeout(10*time.Second), await.PollFixed(10*time.Millisecond))
+	}, awaitQuickly)
 
 	_, err = s.historyEngine.VerifyChildExecutionCompletionRecorded(metrics.AddMetricsContext(context.Background()), request)
 	s.Require().NoError(err)
@@ -5060,7 +5063,7 @@ func (s *engine2Suite) TestVerifyChildExecutionCompletionRecorded_ResendParentDe
 	released = true
 	await.RequireTrue(s.T(), func() bool {
 		return len(parentChildOutcomes(capture)) >= 4
-	}, await.Timeout(10*time.Second), await.PollFixed(10*time.Millisecond))
+	}, awaitQuickly)
 	s.Require().Equal([]string{
 		string(wideevents.ParentChildOutcomeScheduled),
 		string(wideevents.ParentChildOutcomeStarted),
