@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.temporal.io/testx/await"
 	"go.temporal.io/testx/parallelsuite"
-	"go.temporal.io/testx/testcontext"
 )
 
 const (
@@ -118,6 +117,11 @@ func TestConfig_PollInterval(t *testing.T) { //nolint:parallelsuitelint // t.Set
 			{name: "does not back off", poll: requireTrue(await.PollFixed(70 * time.Millisecond)), want: gaps(70, 70, 70, 70)},
 			{name: "is not capped", maxEnv: "20ms", poll: requireTrue(await.PollFixed(time.Second)), want: gaps(1000, 1000, 1000, 1000)},
 			{
+				name: "a set of options applies together",
+				poll: requireTrue(await.Options(await.Timeout(time.Minute), await.PollFixed(30*time.Millisecond))),
+				want: gaps(30, 30, 30, 30),
+			},
+			{
 				name: "the last option wins",
 				poll: requireTrue(await.PollBackoff(time.Second), nil, await.PollFixed(40*time.Millisecond)),
 				want: gaps(40, 40, 40, 40),
@@ -194,11 +198,39 @@ func (s *timeoutSuite) TestTheLastTimeoutWins() {
 	s.Equal(3*time.Second, s.giveUpAfter(await.Timeout(time.Minute), nil, await.Timeout(3*time.Second)))
 }
 
-func (s *timeoutSuite) TestTheDefaultIsTheTestContextTimeout() {
-	s.Equal(testcontext.DefaultTimeout(), s.giveUpAfter())
+func (s *timeoutSuite) TestTheDefaultIsTenSeconds() {
+	s.Equal(10*time.Second, s.giveUpAfter())
+}
+
+func (s *timeoutSuite) TestOptionsApplyInOrder() {
+	set := await.Options(await.Timeout(time.Minute), await.Timeout(4*time.Second))
+	s.Equal(4*time.Second, s.giveUpAfter(set), "within a set, the last option wins")
+	s.Equal(2*time.Second, s.giveUpAfter(set, await.Timeout(2*time.Second)), "a later option overrides the set")
+	s.Equal(4*time.Second, s.giveUpAfter(await.Timeout(2*time.Second), set), "a set overrides an earlier option")
+	s.Equal(5*time.Second, s.giveUpAfter(await.Options(await.Options(await.Timeout(5*time.Second)))), "sets nest")
 }
 
 func (s *timeoutSuite) TestANonPositiveTimeoutPanics() {
 	s.PanicsWithValue("await: non-positive timeout 0s", func() { await.Timeout(0) })
 	s.PanicsWithValue("await: non-positive timeout -1s", func() { await.Timeout(-time.Second) })
+}
+
+func TestConfig_TimeoutEnvVar(t *testing.T) { //nolint:parallelsuitelint // t.Setenv forbids parallel tests
+	t.Setenv("AWAIT_TIMEOUT", "3s")
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		tb := newRecordingTB()
+		tb.run(func() { await.RequireTrue(tb, func() bool { return false }) })
+		require.True(t, tb.Failed())
+		require.Equal(t, 3*time.Second, time.Since(start), "AWAIT_TIMEOUT moves the default")
+	})
+	t.Run("loses to Timeout", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			start := time.Now()
+			tb := newRecordingTB()
+			tb.run(func() { await.RequireTrue(tb, func() bool { return false }, await.Timeout(7*time.Second)) })
+			require.True(t, tb.Failed())
+			require.Equal(t, 7*time.Second, time.Since(start))
+		})
+	})
 }

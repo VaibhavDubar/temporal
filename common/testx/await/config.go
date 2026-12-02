@@ -5,15 +5,18 @@ import (
 	"os"
 	"testing"
 	"time"
-
-	"go.temporal.io/testx/testcontext"
 )
 
 const (
 	attemptTimeoutEnvVar  = "AWAIT_ATTEMPT_TIMEOUT"
+	timeoutEnvVar         = "AWAIT_TIMEOUT"
 	pollIntervalEnvVar    = "AWAIT_POLL_INTERVAL"
 	maxPollIntervalEnvVar = "AWAIT_MAX_POLL_INTERVAL"
 )
+
+// defaultTimeout is how long an await polls when a call does not set [Timeout].
+// The timeoutEnvVar environment variable overrides it.
+const defaultTimeout = 10 * time.Second
 
 // defaultPollInterval is where polling starts when a call does not choose.
 // The pollIntervalEnvVar environment variable overrides it.
@@ -35,11 +38,11 @@ type config struct {
 	timeoutMsg     string
 }
 
-// newConfig returns the defaults: the test context's default timeout, and
-// backoff from the default poll interval.
+// newConfig returns the defaults: a 10s timeout, and backoff from the default
+// poll interval.
 func newConfig() config {
 	return config{
-		totalTimeout:   testcontext.DefaultTimeout(),
+		totalTimeout:   envDuration(timeoutEnvVar, defaultTimeout),
 		pollInterval:   envDuration(pollIntervalEnvVar, defaultPollInterval),
 		attemptTimeout: envDuration(attemptTimeoutEnvVar, 10*time.Second),
 	}
@@ -73,9 +76,9 @@ func envDuration(name string, fallback time.Duration) time.Duration {
 type Option func(*config)
 
 // Timeout sets how long to keep polling before the await fails. Without it the
-// await uses the test context's default timeout. It is capped at the context's
-// own deadline and at the `go test -timeout` deadline. It panics if d is not
-// positive.
+// await polls for 10s, or for the AWAIT_TIMEOUT duration. It is capped at the
+// context's own deadline and at the `go test -timeout` deadline. It panics if d
+// is not positive.
 func Timeout(d time.Duration) Option {
 	if d <= 0 {
 		panic(fmt.Sprintf("await: non-positive timeout %v", d)) //nolint:forbidigo // a non-positive timeout is a programming error
@@ -134,18 +137,27 @@ func checkPollInterval(interval time.Duration) time.Duration {
 	return interval
 }
 
-// with returns the config with opts applied.
-func (c config) with(opts []Option) config {
-	for _, opt := range opts {
-		if opt != nil {
-			opt(&c)
+// Options combines opts into one option that applies them in order, so a set of
+// options that is used together can be named and reused. A later option overrides
+// an earlier one, whether it comes from the same set or follows it in a call.
+func Options(opts ...Option) Option {
+	return func(c *config) {
+		for _, opt := range opts {
+			if opt != nil {
+				opt(c)
+			}
 		}
 	}
+}
+
+// with returns the config with opts applied.
+func (c config) with(opts []Option) config {
+	Options(opts...)(&c)
 	return c
 }
 
 // durationEnvVars lists the environment variables that hold durations.
-var durationEnvVars = []string{attemptTimeoutEnvVar, pollIntervalEnvVar, maxPollIntervalEnvVar, softDeadlockTimeoutEnvVar, hardDeadlockTimeoutEnvVar}
+var durationEnvVars = []string{attemptTimeoutEnvVar, timeoutEnvVar, pollIntervalEnvVar, maxPollIntervalEnvVar, softDeadlockTimeoutEnvVar, hardDeadlockTimeoutEnvVar}
 
 // checkEnv fails the test if a duration environment variable is set to
 // anything other than a positive Go duration, instead of ignoring it.
