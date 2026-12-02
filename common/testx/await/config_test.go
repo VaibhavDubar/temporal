@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.temporal.io/testx/await"
+	"go.temporal.io/testx/parallelsuite"
+	"go.temporal.io/testx/testcontext"
 )
 
 const (
@@ -41,7 +43,7 @@ func pollGaps(t *testing.T, poll pollFunc) []time.Duration {
 
 func requireTrue(opts ...await.Option) pollFunc {
 	return func(_ context.Context, tb *recordingTB, attempt func() bool) {
-		await.RequireTrue(tb, attempt, time.Hour, opts...)
+		await.RequireTrue(tb, attempt, append([]await.Option{await.Timeout(time.Hour)}, opts...)...)
 	}
 }
 
@@ -87,7 +89,7 @@ func TestConfig_PollInterval(t *testing.T) { //nolint:parallelsuitelint // t.Set
 						if !attempt() {
 							at.Fail()
 						}
-					}, time.Hour)
+					}, await.Timeout(time.Hour))
 				},
 				want: gaps(100, 200, 400, 800),
 			},
@@ -160,4 +162,43 @@ func TestConfig_PollInterval(t *testing.T) { //nolint:parallelsuitelint // t.Set
 			})
 		})
 	})
+}
+
+type timeoutSuite struct {
+	parallelsuite.Suite[*timeoutSuite]
+}
+
+func TestConfig_Timeout(t *testing.T) {
+	parallelsuite.Run(t, &timeoutSuite{})
+}
+
+// giveUpAfter returns how long RequireTrue polls an always-false condition before it fails.
+func (s *timeoutSuite) giveUpAfter(opts ...await.Option) time.Duration {
+	var elapsed time.Duration
+	s.Synctest(func(s *timeoutSuite) {
+		start := time.Now()
+		tb := newRecordingTB()
+		tb.run(func() { await.RequireTrue(tb, func() bool { return false }, opts...) })
+		s.True(tb.Failed())
+		s.Contains(tb.fatals(), "not satisfied after")
+		elapsed = time.Since(start)
+	})
+	return elapsed
+}
+
+func (s *timeoutSuite) TestTimeoutSetsHowLongToPoll() {
+	s.Equal(5*time.Second, s.giveUpAfter(await.Timeout(5*time.Second)))
+}
+
+func (s *timeoutSuite) TestTheLastTimeoutWins() {
+	s.Equal(3*time.Second, s.giveUpAfter(await.Timeout(time.Minute), nil, await.Timeout(3*time.Second)))
+}
+
+func (s *timeoutSuite) TestTheDefaultIsTheTestContextTimeout() {
+	s.Equal(testcontext.DefaultTimeout(), s.giveUpAfter())
+}
+
+func (s *timeoutSuite) TestANonPositiveTimeoutPanics() {
+	s.PanicsWithValue("await: non-positive timeout 0s", func() { await.Timeout(0) })
+	s.PanicsWithValue("await: non-positive timeout -1s", func() { await.Timeout(-time.Second) })
 }

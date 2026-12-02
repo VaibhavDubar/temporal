@@ -5,6 +5,8 @@ import (
 	"os"
 	"testing"
 	"time"
+
+	"go.temporal.io/testx/testcontext"
 )
 
 const (
@@ -33,21 +35,25 @@ type config struct {
 	timeoutMsg     string
 }
 
+// newConfig returns the defaults: the test context's default timeout, and
+// backoff from the default poll interval.
 func newConfig() config {
 	return config{
+		totalTimeout:   testcontext.DefaultTimeout(),
+		pollInterval:   envDuration(pollIntervalEnvVar, defaultPollInterval),
 		attemptTimeout: envDuration(attemptTimeoutEnvVar, 10*time.Second),
 	}
 }
 
+// legacyConfig returns the config for the variants that take their timeout and
+// poll interval positionally.
 func legacyConfig(timeout, pollInterval time.Duration, timeoutMsg string) config {
 	cfg := newConfig()
 	cfg.totalTimeout = timeout
-	cfg.pollInterval = checkPollInterval(pollInterval)
-	if cfg.pollInterval == 0 {
-		cfg.pollInterval = envDuration(pollIntervalEnvVar, defaultPollInterval)
-	} else {
+	if checkPollInterval(pollInterval) > 0 {
 		// A positional interval predates backoff and stays constant: conditions
 		// that act on every attempt depend on how often they are polled.
+		cfg.pollInterval = pollInterval
 		cfg.pollFixed = true
 	}
 	cfg.timeoutMsg = timeoutMsg
@@ -65,6 +71,19 @@ func envDuration(name string, fallback time.Duration) time.Duration {
 
 // Option customizes how [Require] and [RequireTrue] poll.
 type Option func(*config)
+
+// Timeout sets how long to keep polling before the await fails. Without it the
+// await uses the test context's default timeout. It is capped at the context's
+// own deadline and at the `go test -timeout` deadline. It panics if d is not
+// positive.
+func Timeout(d time.Duration) Option {
+	if d <= 0 {
+		panic(fmt.Sprintf("await: non-positive timeout %v", d)) //nolint:forbidigo // a non-positive timeout is a programming error
+	}
+	return func(c *config) {
+		c.totalTimeout = d
+	}
+}
 
 // PollBackoff sets the wait after the first attempt. The wait doubles after each
 // attempt, up to the maximum poll interval; an initial interval at or above the
