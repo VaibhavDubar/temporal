@@ -16,7 +16,6 @@ import (
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/converter"
 	"go.temporal.io/server/common/dynamicconfig"
-	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/tests/testcore"
 	"google.golang.org/protobuf/proto"
@@ -263,7 +262,7 @@ func (s *EagerWorkflowTestSuite) TestEagerWorkflowStart_WorkflowRetry() {
 		)
 		s.NoError(err)
 		s.Equal(int64(2), resp.Count)
-	}, await.Timeout(testcore.WaitForESToSettle))
+	}, testcore.AwaitESToSettle)
 }
 
 func (s *EagerWorkflowTestSuite) TestEagerWorkflowStart_MatchingGrant() {

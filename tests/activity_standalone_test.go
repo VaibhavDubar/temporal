@@ -5760,7 +5760,7 @@ func (s *standaloneActivityTestSuite) TestListActivityExecutions() {
 				require.NoError(c, err)
 				require.NotEmpty(c, resp.GetExecutions())
 			},
-			await.Timeout(testcore.WaitForESToSettle),
+			testcore.AwaitESToSettle,
 		)
 		require.Len(t, resp.GetExecutions(), 1, "expected exactly 1 result for query: %s", query)
 		exec := resp.GetExecutions()[0]
@@ -5822,7 +5822,7 @@ func (s *standaloneActivityTestSuite) TestListActivityExecutions() {
 				})
 				return err == nil && len(resp.GetExecutions()) == 1
 			},
-			await.Timeout(testcore.WaitForESToSettle),
+			testcore.AwaitESToSettle,
 		)
 		require.Len(t, resp.GetExecutions(), 1)
 		require.Equal(t, enumspb.ACTIVITY_EXECUTION_STATUS_PAUSED, resp.GetExecutions()[0].GetStatus())
@@ -5841,7 +5841,7 @@ func (s *standaloneActivityTestSuite) TestListActivityExecutions() {
 				}
 				return false
 			},
-			await.Timeout(testcore.WaitForESToSettle),
+			testcore.AwaitESToSettle,
 		)
 	})
 
@@ -5899,7 +5899,7 @@ func (s *standaloneActivityTestSuite) TestListActivityExecutions() {
 				require.NoError(c, err)
 				require.NotEmpty(c, resp.GetExecutions())
 			},
-			await.Timeout(testcore.WaitForESToSettle),
+			testcore.AwaitESToSettle,
 		)
 		require.Len(t, resp.GetExecutions(), 1)
 		exec := resp.GetExecutions()[0]
@@ -5963,7 +5963,7 @@ func (s *standaloneActivityTestSuite) TestListActivityExecutions() {
 			require.NotNil(c, exec.GetExecutionTime())
 			originalExecutionTime = exec.GetExecutionTime().AsTime()
 			require.False(c, originalExecutionTime.IsZero())
-		}, await.Timeout(testcore.WaitForESToSettle))
+		}, testcore.AwaitESToSettle)
 
 		_, err = env.FrontendClient().UpdateActivityExecutionOptions(s.Context(), &workflowservice.UpdateActivityExecutionOptionsRequest{
 			Namespace:       env.Namespace().String(),
@@ -5979,7 +5979,7 @@ func (s *standaloneActivityTestSuite) TestListActivityExecutions() {
 			require.NotNil(c, exec)
 			require.NotNil(c, exec.GetExecutionTime())
 			require.Equal(c, originalExecutionTime.Add(updatedDelay-originalDelay), exec.GetExecutionTime().AsTime())
-		}, await.Timeout(testcore.WaitForESToSettle))
+		}, testcore.AwaitESToSettle)
 
 		_, err = env.FrontendClient().ResetActivityExecution(s.Context(), &workflowservice.ResetActivityExecutionRequest{
 			Namespace:              env.Namespace().String(),
@@ -5994,7 +5994,7 @@ func (s *standaloneActivityTestSuite) TestListActivityExecutions() {
 			require.NotNil(c, exec)
 			require.NotNil(c, exec.GetExecutionTime())
 			require.Equal(c, originalExecutionTime, exec.GetExecutionTime().AsTime())
-		}, await.Timeout(testcore.WaitForESToSettle))
+		}, testcore.AwaitESToSettle)
 	})
 
 	t.Run("QueryByCustomSearchAttribute", func(t *testing.T) {
@@ -6033,7 +6033,7 @@ func (s *standaloneActivityTestSuite) TestListActivityExecutions() {
 				require.NoError(c, err)
 				require.NotEmpty(c, resp.GetExecutions())
 			},
-			await.Timeout(testcore.WaitForESToSettle),
+			testcore.AwaitESToSettle,
 		)
 		require.Len(t, resp.GetExecutions(), 1)
 		exec := resp.GetExecutions()[0]
@@ -6118,7 +6118,7 @@ func (s *standaloneActivityTestSuite) TestListActivityExecutions() {
 				require.NoError(c, err)
 				require.Equal(c, int64(2), countResp.GetCount())
 			},
-			await.Timeout(testcore.WaitForESToSettle),
+			testcore.AwaitESToSettle,
 		)
 
 		// Get first page. Use pageSize > FrontendVisibilityMaxPageSize to test it is capped by the server
@@ -6173,7 +6173,7 @@ func (s *standaloneActivityTestSuite) TestCountActivityExecutions() {
 				})
 				return err == nil && resp.GetCount() == int64(expectedCount)
 			},
-			await.Timeout(testcore.WaitForESToSettle),
+			testcore.AwaitESToSettle,
 		)
 	}
 
@@ -6215,7 +6215,7 @@ func (s *standaloneActivityTestSuite) TestCountActivityExecutions() {
 				})
 				return err == nil && resp.GetCount() == 3
 			},
-			await.Timeout(testcore.WaitForESToSettle),
+			testcore.AwaitESToSettle,
 		)
 
 		require.Len(t, resp.GetGroups(), 1)
@@ -6275,7 +6275,7 @@ func (s *standaloneActivityTestSuite) TestCountActivityExecutions() {
 				})
 				return err == nil && resp.GetCount() == 2
 			},
-			await.Timeout(testcore.WaitForESToSettle),
+			testcore.AwaitESToSettle,
 		)
 	})
 

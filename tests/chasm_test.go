@@ -385,7 +385,7 @@ func (s *ChasmSuite) TestListExecutions() {
 			visRecord = resp.Executions[0]
 			return true
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 	s.Equal(storeID, visRecord.BusinessID)
 	s.Equal(createResp.RunID, visRecord.RunID)
@@ -437,7 +437,7 @@ func (s *ChasmSuite) TestListExecutions() {
 			visRecord = resp.Executions[0]
 			return visRecord.ChasmMemo.TotalCount == addPayloadResp.State.TotalCount
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 	// We validated Count memo field above, just checking for size here.
 	s.Equal(addPayloadResp.State.TotalSize, visRecord.ChasmMemo.TotalSize)
@@ -466,7 +466,7 @@ func (s *ChasmSuite) TestListExecutions() {
 			visRecord = resp.Executions[0]
 			return true
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 	s.Equal(int64(3), visRecord.StateTransitionCount)
 	s.NotEmpty(visRecord.CloseTime)
@@ -540,7 +540,7 @@ func (s *ChasmSuite) TestCountExecutions_GroupBy() {
 			)
 			return err == nil && countResp != nil && countResp.Count >= 5
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 
 	s.NoError(err)
@@ -617,7 +617,7 @@ func (s *ChasmSuite) TestListWorkflowExecutions() {
 			execInfo = listResp.Executions[0]
 			return true
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 
 	s.Equal(storeID, execInfo.Execution.WorkflowId)
@@ -667,7 +667,7 @@ func (s *ChasmSuite) TestPayloadStoreForceDelete() {
 			}
 			return len(resp.Executions) == 1
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 	archetypePayload, ok := executionInfo.SearchAttributes.GetIndexedFields()[sadefs.TemporalNamespaceDivision]
 	s.True(ok)
@@ -710,7 +710,7 @@ func (s *ChasmSuite) TestPayloadStoreForceDelete() {
 			s.NoError(err)
 			return len(resp.Executions) == 0
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 }
 
@@ -745,7 +745,7 @@ func (s *ChasmSuite) TestDeletePayloadStore_RunningExecution() {
 			s.NoError(err)
 			s.Len(resp.Executions, 1)
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 
 	err = tests.DeletePayloadStoreHandler(
@@ -770,7 +770,7 @@ func (s *ChasmSuite) TestDeletePayloadStore_RunningExecution() {
 			s.NoError(err)
 			s.Empty(resp.Executions)
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 }
 
@@ -810,7 +810,7 @@ func (s *ChasmSuite) TestListExecutions_ExecutionStatusAsAlias() {
 			visRecord = resp.Executions[0]
 			return true
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 	s.Equal(storeID, visRecord.BusinessID)
 
@@ -839,7 +839,7 @@ func (s *ChasmSuite) TestListExecutions_ExecutionStatusAsAlias() {
 			s.NoError(err)
 			return len(resp.Executions) == 1
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 }
 
@@ -880,7 +880,7 @@ func (s *ChasmSuite) TestTaskQueuePreallocatedSearchAttribute() {
 			visRecord = resp.Executions[0]
 			return true
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 	s.Equal(storeID, visRecord.BusinessID)
 
@@ -928,7 +928,7 @@ func (s *ChasmSuite) TestMutableStateRebuilder() {
 			runID = visRecord.RunID
 			return true
 		},
-		await.Timeout(testcore.WaitForESToSettle),
+		testcore.AwaitESToSettle,
 	)
 	s.Equal(storeID, visRecord.BusinessID)
 
@@ -1360,7 +1360,7 @@ func (s *ChasmSuite) TestNamespaceDelete_WithChasmExecutions() {
 		})
 		require.NoError(t, err)
 		require.Len(t, resp.Executions, numExecutions)
-	}, await.Timeout(testcore.WaitForESToSettle))
+	}, testcore.AwaitESToSettle)
 
 	// Delete the namespace, which should trigger DeleteExecution for all CHASM executions.
 	_, err = cenv.OperatorClient().DeleteNamespace(s.Context(), &operatorservice.DeleteNamespaceRequest{
