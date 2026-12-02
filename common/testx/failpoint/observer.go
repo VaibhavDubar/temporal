@@ -35,7 +35,7 @@ type Event struct {
 	Pattern    string
 	ScopeMatch string
 	// Scope is what the call site reported for an EventFire, as "dimension=value" pairs separated
-	// by commas.
+	// by commas, without the pairs that scope completers add.
 	Scope string
 	// Execution is the number of the execution in its scope, for an EventFire of a rule. It is 0
 	// for a failpoint. Each rule numbers the executions of a key in a scope on its own, so the

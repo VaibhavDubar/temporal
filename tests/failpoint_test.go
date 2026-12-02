@@ -10,6 +10,7 @@ import (
 	"go.temporal.io/server/service/matching"
 	"go.temporal.io/server/tests/testcore"
 	"go.temporal.io/testx/failpoint"
+	"go.temporal.io/testx/failpoint/failpointtest"
 )
 
 type failpointSuite struct {
@@ -53,5 +54,40 @@ func (s *failpointSuite) TestChaosRules() {
 			Rules: []failpoint.RuleSpec{{Key: "matching.*", ActivationProbability: new(1.0), Probability: new(1.0)}},
 		})
 		s.AwaitTrue(tripped, 10*time.Second, 50*time.Millisecond)
+	})
+}
+
+// TestNamespaceCompletion checks that a failpoint and a rule for the name of a namespace apply to a
+// call site that knows only the ID of the namespace.
+func (s *failpointSuite) TestNamespaceCompletion() {
+	// Like TestChaosRules, the test needs a dedicated cluster for the global setting.
+	env := testcore.NewEnv(s.T(),
+		testcore.WithDedicatedCluster(),
+		testcore.WithDynamicConfig(dynamicconfig.TestingFailpointRules, failpoint.RulesSpec{Seed: new(uint64(42))}),
+	)
+	registry := testcore.FailpointRegistry(env.GetTestCluster())
+	name := env.Namespace().String()
+	idOnly := failpointscope.Scope(env.NamespaceID(), "")
+	nameOnly := failpointscope.Scope("", env.Namespace())
+
+	s.RunSequential("failpoint", func(s *failpointSuite) {
+		fp := failpointtest.Inject(s.T(), registry, matching.SkipSyncMatch,
+			failpointtest.Scoped(failpointscope.Namespace.Matches(name)))
+		fp.On()
+		// The namespace cache learns of a new namespace on its refresh.
+		s.AwaitTrue(func() bool { return matching.SkipSyncMatch.Trip(registry, idOnly...) }, 10*time.Second, 50*time.Millisecond)
+	})
+
+	s.RunSequential("rule", func(s *failpointSuite) {
+		other := "other-" + name
+		env.OverrideDynamicConfig(dynamicconfig.TestingFailpointRules, failpoint.RulesSpec{
+			Rules: []failpoint.RuleSpec{
+				{Key: matching.SkipSyncMatch.Name(), Scope: map[string]string{"namespace": other}, ActivationProbability: new(1.0), Probability: new(0.0)},
+				{Key: matching.SkipSyncMatch.Name(), Scope: map[string]string{"namespace": name}, ActivationProbability: new(1.0), Probability: new(1.0)},
+			},
+		})
+		s.AwaitTrue(func() bool { return matching.SkipSyncMatch.Trip(registry, idOnly...) }, 10*time.Second, 50*time.Millisecond)
+		s.True(matching.SkipSyncMatch.Trip(registry, nameOnly...))
+		s.False(matching.SkipSyncMatch.Trip(registry, failpointscope.Scope("", "elsewhere")...))
 	})
 }

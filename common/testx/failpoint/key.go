@@ -91,12 +91,5 @@ func (k Switch) Trip(registry *Registry, scope ...ScopeValue) bool {
 	if registry == nil {
 		return false
 	}
-	if fp := registry.lookup(k.name, scope); fp != nil {
-		fired := fp.fire()
-		if fired {
-			registry.emitFire(k.name, scope, 0, nil)
-		}
-		return fired
-	}
-	return registry.fireRule(k.name, scope)
+	return registry.trip(k.name, scope)
 }

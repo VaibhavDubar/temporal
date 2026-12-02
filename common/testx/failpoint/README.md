@@ -77,6 +77,13 @@ failpointtest.Inject(t, registry, SkipCache, failpointtest.Scoped(Tenant.Matches
 | `SkipCache.Trip(registry, Tenant.Is("t2"))` | the general one | true |
 | `SkipCache.Trip(registry)` | the general one | true |
 
+A call site often knows less than a test names: it has a tenant ID, and the test names the tenant by
+its name. `registry.AddScopeCompleter` adds a hook that adds the pairs a call site lacked, which the
+code that owns the concept implements from what it has in memory. The registry calls it only when a
+failpoint or rule for the key has a matcher on a dimension that the scope lacks, without holding a
+lock, so it must be fast and must not block. A rule counts executions in the scope that the call
+site gave, not the completed one.
+
 ## Trip it in a test
 
 ```go

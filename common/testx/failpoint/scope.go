@@ -1,6 +1,9 @@
 package failpoint
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Dimension names one aspect that a call site can tell about an execution, such as the tenant it
 // runs for. The package gives dimensions no meaning; the code that declares one does.
@@ -39,6 +42,16 @@ type ScopeValue struct {
 // String returns the dimension and the value as name=value.
 func (v ScopeValue) String() string {
 	return v.dimension.name + "=" + v.value
+}
+
+// Dimension returns the dimension that the value belongs to.
+func (v ScopeValue) Dimension() Dimension {
+	return v.dimension
+}
+
+// Value returns the value of the dimension.
+func (v ScopeValue) Value() string {
+	return v.value
 }
 
 // Scope is what a call site knows about an execution.
@@ -88,4 +101,9 @@ func (m Matcher) matches(scope Scope) bool {
 		}
 	}
 	return false
+}
+
+// missingFrom reports whether the matcher is on a dimension that the scope has no value for.
+func (m Matcher) missingFrom(scope Scope) bool {
+	return !m.any() && !slices.ContainsFunc(scope, func(v ScopeValue) bool { return v.dimension == m.dimension })
 }

@@ -150,15 +150,21 @@ func (s *syncMap[K, V]) loadOrStore(key K, value V) (V, bool) {
 	return typed, loaded && isV
 }
 
-// fireRule reports whether the first rule that matches the key name and the scope fires.
-func (r *Registry) fireRule(name string, scope Scope) bool {
+// fireRule reports whether the first rule that matches the key name and the scope fires. The rules
+// match matchScope, which is scope if the execution was not completed; the first rule with a matcher
+// on a dimension that matchScope lacks completes it. The counter is selected by scope, whatever the
+// completion adds.
+func (r *Registry) fireRule(name string, scope, matchScope Scope, completed bool, complete func(Scope) Scope) bool {
 	list := r.rules.Load()
 	// A zero Switch has no name, which a pattern would otherwise match.
 	if list == nil || name == "" {
 		return false
 	}
 	for _, c := range list.candidates(name) {
-		if c.rule.Scope.matches(scope) {
+		if !completed && complete != nil && c.rule.Scope.missingFrom(matchScope) {
+			matchScope, completed = complete(slices.Clone(scope)), true
+		}
+		if c.rule.Scope.matches(matchScope) {
 			return c.fire(list, name, scope)
 		}
 	}
