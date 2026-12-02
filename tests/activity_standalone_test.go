@@ -3776,7 +3776,7 @@ func (env *standaloneActivityEnv) eventuallyTimedOut(ctx context.Context, t *tes
 		})
 		require.NoError(c, err)
 		require.Equal(c, enumspb.ACTIVITY_EXECUTION_STATUS_TIMED_OUT, resp.GetInfo().GetStatus())
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 func (env *standaloneActivityEnv) eventuallyDeleted(ctx context.Context, t *testing.T, activityID, runID string) {
@@ -6246,7 +6246,7 @@ func (s *standaloneActivityTestSuite) TestCountActivityExecutions() {
 			}
 			_, ok := descResp.CustomAttributes[customSAName]
 			return ok
-		}, await.Timeout(10*time.Second))
+		})
 
 		for i := range 2 {
 			_, err := env.FrontendClient().StartActivityExecution(s.Context(), &workflowservice.StartActivityExecutionRequest{
@@ -7315,7 +7315,7 @@ func (s *standaloneActivityTestSuite) TestStartDelay() {
 			})
 			require.NoError(c, err)
 			require.Equal(c, enumspb.ACTIVITY_EXECUTION_STATUS_TIMED_OUT, resp.GetInfo().GetStatus())
-		}, await.Timeout(10*time.Second))
+		})
 	})
 
 	t.Run("ScheduleToCloseTimeoutExtended", func(t *testing.T) {
@@ -7372,7 +7372,7 @@ func (s *standaloneActivityTestSuite) TestStartDelay() {
 			})
 			require.NoError(c, err)
 			require.Equal(c, enumspb.ACTIVITY_EXECUTION_STATUS_TIMED_OUT, resp.GetInfo().GetStatus())
-		}, await.Timeout(10*time.Second))
+		})
 	})
 
 	t.Run("CancelDuringDelay", func(t *testing.T) {
@@ -7852,7 +7852,7 @@ func (s *standaloneActivityTestSuite) TestStartDelay() {
 			})
 			require.NoError(c, err)
 			require.Equal(c, enumspb.ACTIVITY_EXECUTION_STATUS_TIMED_OUT, resp.GetInfo().GetStatus())
-		}, await.Timeout(10*time.Second))
+		})
 	})
 
 	s.Run("UpdateRestoreOriginal_RestoresStartDelay", func(s *standaloneActivityTestSuite) {
@@ -8597,7 +8597,7 @@ func (s *standaloneActivityTestSuite) TestStartDelay() {
 			})
 			require.NoError(c, err)
 			require.Equal(c, enumspb.ACTIVITY_EXECUTION_STATUS_TIMED_OUT, resp.GetInfo().GetStatus())
-		}, await.Timeout(10*time.Second))
+		})
 	})
 
 	// During retry backoff an unrelated options update must not re-apply start_delay to the retry timing.
@@ -9078,7 +9078,7 @@ func (s *standaloneActivityTestSuite) TestStartDelay() {
 			})
 			require.NoError(c, err)
 			require.Equal(c, enumspb.ACTIVITY_EXECUTION_STATUS_TIMED_OUT, resp.GetInfo().GetStatus())
-		}, await.Timeout(10*time.Second))
+		})
 	})
 
 	// Multiple pause/unpause cycles in the delay window must not drift the wall-clock target. The
@@ -10898,7 +10898,7 @@ func (env *standaloneActivityEnv) awaitCallbackInfo(
 		cbInfo = descResp.GetCallbacks()[0].GetInfo()
 		require.NotNil(c, cbInfo)
 		require.Equal(c, wantState, cbInfo.GetState())
-	}, await.Timeout(10*time.Second))
+	})
 	return cbInfo
 }
 
@@ -11957,7 +11957,7 @@ func (s *standaloneActivityTestSuite) TestPauseActivityExecution() {
 			require.Equal(c, enumspb.PENDING_ACTIVITY_STATE_PAUSED, dr.GetInfo().GetRunState())
 			require.EqualValues(c, 2, dr.GetInfo().GetAttempt())
 			require.NotNil(c, dr.GetInfo().GetLastFailure())
-		}, await.Timeout(10*time.Second))
+		})
 
 		// Unpause – activity should be dispatched.
 		_, err = env.FrontendClient().UnpauseActivityExecution(ctx, &workflowservice.UnpauseActivityExecutionRequest{
@@ -12054,7 +12054,7 @@ func (s *standaloneActivityTestSuite) TestPauseActivityExecution() {
 			require.Equal(c, enumspb.PENDING_ACTIVITY_STATE_PAUSED, dr.GetInfo().GetRunState())
 			require.EqualValues(c, 2, dr.GetInfo().GetAttempt())
 			require.Equal(c, failureMsg, dr.GetInfo().GetLastFailure().GetMessage())
-		}, await.Timeout(10*time.Second))
+		})
 
 		// Unpause and complete.
 		_, err = env.FrontendClient().UnpauseActivityExecution(ctx, &workflowservice.UnpauseActivityExecutionRequest{
@@ -12131,7 +12131,7 @@ func (s *standaloneActivityTestSuite) TestPauseActivityExecution() {
 			})
 			require.NoError(c, dErr)
 			require.EqualValues(c, 2, dr.GetInfo().GetAttempt())
-		}, await.Timeout(10*time.Second))
+		})
 
 		// Pause while in SCHEDULED retry backoff.
 		_, err = env.FrontendClient().PauseActivityExecution(ctx, &workflowservice.PauseActivityExecutionRequest{
@@ -12151,7 +12151,7 @@ func (s *standaloneActivityTestSuite) TestPauseActivityExecution() {
 			require.NoError(c, dErr)
 			require.Equal(c, enumspb.PENDING_ACTIVITY_STATE_PAUSED, dr.GetInfo().GetRunState())
 			require.EqualValues(c, 2, dr.GetInfo().GetAttempt())
-		}, await.Timeout(10*time.Second))
+		})
 
 		// Unpause – activity should be dispatched.
 		_, err = env.FrontendClient().UnpauseActivityExecution(ctx, &workflowservice.UnpauseActivityExecutionRequest{
@@ -12228,7 +12228,7 @@ func (s *standaloneActivityTestSuite) TestPauseActivityExecution() {
 			})
 			require.NoError(c, dErr)
 			require.EqualValues(c, 2, dr.GetInfo().GetAttempt())
-		}, await.Timeout(10*time.Second))
+		})
 
 		// Pause, then immediately unpause.
 		_, err = env.FrontendClient().PauseActivityExecution(ctx, &workflowservice.PauseActivityExecutionRequest{
@@ -12319,7 +12319,7 @@ func (s *standaloneActivityTestSuite) TestPauseActivityExecution() {
 				})
 			require.NoError(c, dErr)
 			require.EqualValues(c, 2, dr.GetInfo().GetAttempt())
-		}, await.Timeout(10*time.Second))
+		})
 
 		_, err = env.FrontendClient().PauseActivityExecution(ctx, &workflowservice.PauseActivityExecutionRequest{
 			Namespace:  env.Namespace().String(),
@@ -12441,7 +12441,7 @@ func (s *standaloneActivityTestSuite) TestPauseActivityExecution() {
 			})
 			require.NoError(c, dErr)
 			require.Equal(c, enumspb.ACTIVITY_EXECUTION_STATUS_CANCELED, dr.GetInfo().GetStatus())
-		}, await.Timeout(10*time.Second))
+		})
 	})
 
 	// CancelWhilePauseRequested: cancelling a STARTED activity that has a pending pause
@@ -12852,7 +12852,7 @@ func (s *standaloneActivityTestSuite) TestPauseActivityExecution() {
 			require.NoError(c, dErr)
 			require.Equal(c, enumspb.PENDING_ACTIVITY_STATE_PAUSED, dr.GetInfo().GetRunState())
 			require.EqualValues(c, 2, dr.GetInfo().GetAttempt())
-		}, await.Timeout(10*time.Second))
+		})
 	})
 
 	// HeartbeatTimeoutWhilePauseRequested: as StartToCloseTimeoutWhilePauseRequested but for the
@@ -12905,7 +12905,7 @@ func (s *standaloneActivityTestSuite) TestPauseActivityExecution() {
 			require.NoError(c, dErr)
 			require.Equal(c, enumspb.PENDING_ACTIVITY_STATE_PAUSED, dr.GetInfo().GetRunState())
 			require.EqualValues(c, 2, dr.GetInfo().GetAttempt())
-		}, await.Timeout(10*time.Second))
+		})
 	})
 
 	// UpdateOptionsPreservesTimeoutsWhilePauseRequested: UpdateActivityExecutionOptions bumps the
@@ -12976,7 +12976,7 @@ func (s *standaloneActivityTestSuite) TestPauseActivityExecution() {
 			require.NoError(c, dErr)
 			require.Equal(c, enumspb.PENDING_ACTIVITY_STATE_PAUSED, dr.GetInfo().GetRunState())
 			require.EqualValues(c, 2, dr.GetInfo().GetAttempt())
-		}, await.Timeout(10*time.Second))
+		})
 	})
 
 	// ResetKeepPausedWhilePauseRequested: a reset with KeepPaused=true on a PAUSE_REQUESTED
@@ -13070,7 +13070,7 @@ func (s *standaloneActivityTestSuite) TestPauseActivityExecution() {
 			require.NoError(c, dErr)
 			require.Equal(c, enumspb.PENDING_ACTIVITY_STATE_PAUSED, dr.GetInfo().GetRunState())
 			require.EqualValues(c, 1, dr.GetInfo().GetAttempt())
-		}, await.Timeout(10*time.Second))
+		})
 	})
 
 	// PauseRequestValidation: validate that Pause rejects invalid request fields.
@@ -13201,7 +13201,7 @@ func (s *standaloneActivityTestSuite) TestPauseActivityExecution() {
 			})
 			require.NoError(c, dErr)
 			require.EqualValues(c, 2, dr.GetInfo().GetAttempt())
-		}, await.Timeout(10*time.Second))
+		})
 
 		// Pause while SCHEDULED (in 10-minute retry backoff).
 		_, err = env.FrontendClient().PauseActivityExecution(ctx, &workflowservice.PauseActivityExecutionRequest{
@@ -15466,7 +15466,7 @@ func (s *standaloneActivityTestSuite) TestResetActivityExecution() {
 			require.NoError(c, dErr)
 			require.Equal(c, enumspb.PENDING_ACTIVITY_STATE_SCHEDULED, dr.GetInfo().GetRunState())
 			require.EqualValues(c, 1, dr.GetInfo().GetAttempt())
-		}, await.Timeout(10*time.Second))
+		})
 	})
 
 	// HeartbeatTimeoutWhileResetRequested: as above but for the heartbeat timer. Without the
@@ -15519,7 +15519,7 @@ func (s *standaloneActivityTestSuite) TestResetActivityExecution() {
 			require.NoError(c, dErr)
 			require.Equal(c, enumspb.PENDING_ACTIVITY_STATE_SCHEDULED, dr.GetInfo().GetRunState())
 			require.EqualValues(c, 1, dr.GetInfo().GetAttempt())
-		}, await.Timeout(10*time.Second))
+		})
 	})
 
 	// UpdateOptionsWhileResetRequestedFails: updating options is refused once a reset is pending.

@@ -94,7 +94,7 @@ func (env *VersioningTestEnv) waitForTaskQueueVersioningInfo(
 		s.Equal(expectedCurrentVersion, resp.GetVersioningInfo().GetCurrentVersion()) //nolint:staticcheck // SA1019: old worker versioning
 		s.Equal(expectedRampingVersion, resp.GetVersioningInfo().GetRampingVersion()) //nolint:staticcheck // SA1019: old worker versioning
 		s.Require().InDelta(rampingPercentage, resp.GetVersioningInfo().GetRampingVersionPercentage(), 0.001)
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 func (env *VersioningTestEnv) findVersionTaskQueue(
@@ -491,7 +491,7 @@ func (env *VersioningTestEnv) waitForDeploymentDataPropagationQueryWorkerDeploym
 			}
 			s.NoError(err)
 			s.Equal(enumspb.ROUTING_CONFIG_UPDATE_STATE_COMPLETED, resp.GetWorkerDeploymentInfo().GetRoutingConfigUpdateState())
-		}, await.Timeout(10*time.Second), await.PollBackoff(500*time.Millisecond))
+		}, await.PollBackoff(500*time.Millisecond))
 	}
 }
 
@@ -641,7 +641,7 @@ func (env *VersioningTestEnv) rollbackTaskQueueToVersion(
 		current, currentRevisionNumber, _, _, _, _, _, _ := worker_versioning.CalculateTaskQueueVersioningInfo(ms.GetUserData().GetData().GetPerType()[int32(tqTypeWf)].GetDeploymentData())
 		s.Equal(tv.DeploymentVersion().GetBuildId(), current.GetBuildId())
 		s.Equal(int64(0), currentRevisionNumber)
-	}, await.Timeout(10*time.Second), await.PollBackoff(500*time.Millisecond))
+	}, await.PollBackoff(500*time.Millisecond))
 }
 
 func (env *VersioningTestEnv) syncTaskQueueDeploymentData(
@@ -1309,7 +1309,7 @@ func (env *VersioningTestEnv) validatePinnedVersionExistsInTaskQueue(s parallels
 		})
 		s.NoError(err)
 		s.True(resp.GetIsMember())
-	}, await.Timeout(10*time.Second), await.PollBackoff(500*time.Millisecond))
+	}, await.PollBackoff(500*time.Millisecond))
 }
 
 func (env *VersioningTestEnv) startChildWorkflowCommand(tv *testvars.TestVars) *commandpb.Command {

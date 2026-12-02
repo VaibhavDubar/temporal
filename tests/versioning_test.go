@@ -2879,7 +2879,7 @@ func (s *VersioningIntegSuite) waitForWorkflowTaskFailedCause(
 			}
 		}
 		s.Failf("WorkflowTaskFailed event not found", "cause: %v", cause)
-	}, await.Timeout(10*time.Second), await.PollBackoff(500*time.Millisecond))
+	}, await.PollBackoff(500*time.Millisecond))
 }
 
 func (s *VersioningIntegSuite) TestDispatchQueryOld() {
@@ -5004,7 +5004,7 @@ func (s *VersioningIntegSuite) waitForPropagation(
 			}
 		}
 		s.Empty(remaining)
-	}, await.Timeout(10*time.Second), await.PollBackoff(500*time.Millisecond))
+	}, await.PollBackoff(500*time.Millisecond))
 }
 
 func (s *VersioningIntegSuite) unloadTaskQueue(
@@ -5057,7 +5057,6 @@ func (s *VersioningIntegSuite) waitForWorkflowBuildID(
 			}
 			return dw.GetWorkflowExecutionInfo().GetAssignedBuildId() == buildID //nolint:staticcheck
 		},
-		await.Timeout(10*time.Second),
 	)
 }
 

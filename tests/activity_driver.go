@@ -407,7 +407,7 @@ func requireStateMatches(t testing.TB, a drivenActivity, e model.Event, from mod
 	await.Require(a.testContext(), t, func(t *await.T) {
 		t.Require().Equal(want, a.observedState(t),
 			"after %s from %v, the state the server reports disagrees with the model", e, from)
-	}, await.Timeout(activityDriverTimeout))
+	})
 }
 
 // expectedRunState is the PendingActivityState an open activity is reported in. The model does not

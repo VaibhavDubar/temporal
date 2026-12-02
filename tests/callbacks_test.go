@@ -889,7 +889,7 @@ func (s *CallbacksSuite) TestSystemCallbackRoutingErrorIsTagged(opts []testcore.
 		return slices.ContainsFunc(logCapture.Snapshot(), func(record testlogger.CapturedLog) bool {
 			return record.Message == routingError
 		})
-	}, await.Timeout(10*time.Second))
+	})
 	logCapture.RequireContains(s.T(), testlogger.CapturedLogPattern{
 		Level:   testlogger.Error,
 		Message: routingError,

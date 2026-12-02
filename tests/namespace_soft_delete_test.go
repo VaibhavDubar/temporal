@@ -55,7 +55,7 @@ func (s *namespaceSoftDeleteSuite) TestSoftDeleteNamespace() {
 		})
 		var invalidState *serviceerror.NamespaceInvalidState
 		require.ErrorAs(t, err, &invalidState)
-	}, await.Timeout(10*time.Second))
+	})
 
 	// A repeated call, here by ID, succeeds.
 	_, err = env.OperatorClient().SoftDeleteNamespace(s.Context(), &operatorservice.SoftDeleteNamespaceRequest{
@@ -105,7 +105,7 @@ func (s *namespaceSoftDeleteSuite) TestRestoreNamespace_TimerFires() {
 	// The refresh regenerated the timer task, so the timer fires.
 	await.Require(s.Context(), s.T(), func(t *await.T) {
 		require.False(t, timerPending(s, env, tv, runID))
-	}, await.Timeout(10*time.Second))
+	})
 
 	descResp, err := env.FrontendClient().DescribeNamespace(s.Context(), &workflowservice.DescribeNamespaceRequest{
 		Namespace: env.Namespace().String(),

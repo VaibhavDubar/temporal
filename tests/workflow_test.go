@@ -30,7 +30,6 @@ import (
 	"go.temporal.io/server/common/primitives"
 	"go.temporal.io/server/common/primitives/timestamp"
 	"go.temporal.io/server/common/searchattribute/sadefs"
-	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/common/testing/taskpoller"
 	"go.temporal.io/server/common/testing/testvars"
@@ -2418,7 +2417,7 @@ func (s *WorkflowTestSuite) TestStartWorkflowExecution_FirstExecutionRunId_After
 		retryRunID = desc.WorkflowExecutionInfo.Execution.GetRunId()
 		s.NotEqual(originalRunID, retryRunID)
 		s.NotEmpty(retryRunID)
-	}, await.Timeout(10*time.Second))
+	})
 
 	// FAIL policy: error must surface the original run id as the first execution run id.
 	failReq := proto.Clone(startReq).(*workflowservice.StartWorkflowExecutionRequest)

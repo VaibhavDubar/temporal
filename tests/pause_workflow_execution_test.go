@@ -708,7 +708,7 @@ func (s *PauseWorkflowExecutionSuite) TestListWorkflowExecutionsPausedHasNoClose
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_PAUSED, execution.GetStatus())
 		s.Nil(execution.GetCloseTime())
 		s.Nil(execution.GetExecutionDuration())
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 // TestPauseWorkflowAndActivity tests the coexistence of workflow and activity pause entries in TemporalPauseInfo.
@@ -1793,7 +1793,7 @@ func (s *PauseWorkflowExecutionSuite) TestPauseIdempotentSameRequestId() {
 		desc, err := env.SdkClient().DescribeWorkflowExecution(s.Context(), workflowID, runID)
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED, desc.GetWorkflowExecutionInfo().GetStatus())
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 // TestTerminateWhilePaused asserts that a paused workflow can still be terminated
@@ -1886,7 +1886,7 @@ func (s *PauseWorkflowExecutionSuite) TestPauseLatestRunEmptyRunId() {
 		s.NotEqual(originalRunID, info.GetExecution().GetRunId(), "expected continue-as-new to a new run")
 		s.GreaterOrEqual(info.GetHistoryLength(), int64(4), "latest run has not completed its first workflow task")
 		latestRunID = info.GetExecution().GetRunId()
-	}, await.Timeout(10*time.Second))
+	})
 
 	// Pause with an empty RunId; it should target the latest run.
 	_, err = env.FrontendClient().PauseWorkflowExecution(s.Context(), &workflowservice.PauseWorkflowExecutionRequest{
@@ -1924,7 +1924,7 @@ func (s *PauseWorkflowExecutionSuite) TestPauseLatestRunEmptyRunId() {
 		desc, err := env.SdkClient().DescribeWorkflowExecution(s.Context(), workflowID, latestRunID)
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED, desc.GetWorkflowExecutionInfo().GetStatus())
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 // TestRunTimeoutWhilePaused asserts that a workflow's run timeout is not
@@ -2028,7 +2028,7 @@ func (s *PauseWorkflowExecutionSuite) TestCancelWhilePaused() {
 		desc, err := env.SdkClient().DescribeWorkflowExecution(s.Context(), workflowID, runID)
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_CANCELED, desc.GetWorkflowExecutionInfo().GetStatus())
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 // TestResetWhilePaused is a regression test documenting that resetting a paused
@@ -2101,7 +2101,7 @@ func (s *PauseWorkflowExecutionSuite) TestResetWhilePaused() {
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_RUNNING, info.GetStatus(),
 			"reset run should be RUNNING, not paused")
 		s.Nil(desc.GetWorkflowExtendedInfo().GetPauseInfo(), "reset run should not inherit pause info")
-	}, await.Timeout(10*time.Second))
+	})
 
 	// The original run is terminated by the reset (no longer paused).
 	s.Await(func(s *PauseWorkflowExecutionSuite) {
@@ -2109,7 +2109,7 @@ func (s *PauseWorkflowExecutionSuite) TestResetWhilePaused() {
 		s.NoError(err)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_TERMINATED, desc.GetWorkflowExecutionInfo().GetStatus(),
 			"original run should be terminated by the reset")
-	}, await.Timeout(10*time.Second))
+	})
 
 	// Cleanup: terminate the reset run so it doesn't linger.
 	_, _ = env.FrontendClient().TerminateWorkflowExecution(s.Context(), &workflowservice.TerminateWorkflowExecutionRequest{
@@ -2264,7 +2264,7 @@ func (s *PauseWorkflowExecutionSuite) waitUntilFirstWorkflowTaskCompleted(env *p
 		s.NotNil(info)
 		s.Equal(enumspb.WORKFLOW_EXECUTION_STATUS_RUNNING, info.GetStatus())
 		s.GreaterOrEqual(info.GetHistoryLength(), int64(4), "first workflow task has not completed yet")
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 // historyHasEventType reports whether the workflow's history contains at least

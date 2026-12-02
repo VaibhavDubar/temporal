@@ -8100,7 +8100,7 @@ func (s *matchingEngineSuite) TestDrainSessionWorkerQueue() {
 			require.ErrorAs(t, err, new(*serviceerrors.StickyWorkerUnavailable))
 
 			close(release)
-			await.RequireTrue(t, func() bool { return loaded(ctx, tv, taskType) == nil }, await.Timeout(10*time.Second), await.PollFixed(50*time.Millisecond))
+			await.RequireTrue(t, func() bool { return loaded(ctx, tv, taskType) == nil }, await.PollFixed(50*time.Millisecond))
 			recordings := capture.SnapshotMetric(metrics.SessionWorkerQueueDrainCounter.Name())
 			require.Len(t, recordings, 1, "a completed drain is counted once")
 			require.Equal(t, sessionWorkerQueueDrainCompleted, recordings[0].Tags["outcome"])
@@ -8116,7 +8116,7 @@ func (s *matchingEngineSuite) TestDrainSessionWorkerQueue() {
 			NamespaceId: tv.NamespaceID().String(), TaskQueuePartition: stickyPartition(tv, enumspb.TASK_QUEUE_TYPE_ACTIVITY),
 		})
 		require.NoError(t, err)
-		await.RequireTrue(t, func() bool { return loaded(t.Context(), tv, enumspb.TASK_QUEUE_TYPE_ACTIVITY) == nil }, await.Timeout(10*time.Second), await.PollFixed(50*time.Millisecond))
+		await.RequireTrue(t, func() bool { return loaded(t.Context(), tv, enumspb.TASK_QUEUE_TYPE_ACTIVITY) == nil }, await.PollFixed(50*time.Millisecond))
 	})
 
 	for _, tc := range []struct {
@@ -8147,7 +8147,7 @@ func (s *matchingEngineSuite) TestDrainSessionWorkerQueue() {
 
 			await.RequireTrue(t, func() bool {
 				return len(capture.SnapshotMetric(metrics.SessionWorkerQueueDrainCounter.Name())) > 0
-			}, await.Timeout(10*time.Second), await.PollFixed(50*time.Millisecond))
+			}, await.PollFixed(50*time.Millisecond))
 			recordings := capture.SnapshotMetric(metrics.SessionWorkerQueueDrainCounter.Name())
 			require.Len(t, recordings, 1)
 			require.Equal(t, sessionWorkerQueueDrainStopped, recordings[0].Tags["outcome"])
@@ -8183,7 +8183,7 @@ func (s *matchingEngineSuite) TestDrainSessionWorkerQueue() {
 
 		await.RequireTrue(t, func() bool {
 			return len(capture.SnapshotMetric(metrics.SessionWorkerQueueDrainCounter.Name())) > 0
-		}, await.Timeout(10*time.Second), await.PollFixed(50*time.Millisecond))
+		}, await.PollFixed(50*time.Millisecond))
 		recordings := capture.SnapshotMetric(metrics.SessionWorkerQueueDrainCounter.Name())
 		require.Len(t, recordings, 1)
 		require.Equal(t, sessionWorkerQueueDrainStopped, recordings[0].Tags["outcome"])

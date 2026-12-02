@@ -311,7 +311,7 @@ func (s *EagerWorkflowTestSuite) startBackloggedWorkflow(env *testcore.TestEnv) 
 		})
 		s.NoError(err)
 		s.GreaterOrEqual(response.GetStats().GetApproximateBacklogCount(), int64(1))
-	}, await.Timeout(10*time.Second))
+	})
 	return backloggedWorkflowID
 }
 

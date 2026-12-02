@@ -124,7 +124,7 @@ func (s *TaskQueueSuite) testTaskValidatorBacklog(taskType enumspb.TaskQueueType
 		s.AwaitTrue(func() bool {
 			loaded, _, ok := queueCounts()
 			return ok && loaded == int64(i+1)
-		}, await.Timeout(10*time.Second), await.PollFixed(25*time.Millisecond))
+		}, await.PollFixed(25*time.Millisecond))
 	}
 	for _, i := range invalidPositions {
 		_, err := env.FrontendClient().TerminateWorkflowExecution(s.Context(), &workflowservice.TerminateWorkflowExecutionRequest{
@@ -215,7 +215,7 @@ func (s *TaskQueueSuite) testTaskValidatorBacklog(taskType enumspb.TaskQueueType
 	s.AwaitTrue(func() bool {
 		loaded, approximate, ok := queueCounts()
 		return ok && loaded == 0 && approximate == 0
-	}, await.Timeout(10*time.Second), await.PollFixed(25*time.Millisecond))
+	}, await.PollFixed(25*time.Millisecond))
 	for _, execution := range executions {
 		resp, err := env.FrontendClient().DescribeWorkflowExecution(s.Context(), &workflowservice.DescribeWorkflowExecutionRequest{
 			Namespace: env.Namespace().String(),

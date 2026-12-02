@@ -717,7 +717,7 @@ func (s *PollerScalingIntegSuite) startWorkflowAfterPollerWait(env *testcore.Tes
 			found = found || p.GetIdentity() == identity
 		}
 		s.True(found)
-	}, await.Timeout(10*time.Second), await.PollFixed(50*time.Millisecond))
+	}, await.PollFixed(50*time.Millisecond))
 	time.Sleep(wait) //nolint:forbidigo // the poll has to wait past PollerScalingWaitTime to look idle
 
 	_, err := env.SdkClient().ExecuteWorkflow(

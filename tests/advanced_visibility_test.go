@@ -2491,7 +2491,7 @@ func (s *AdvancedVisibilitySuite) Test_BuildIdIndexedOnCompletion_UnversionedWor
 			s.NoError(err)
 			s.NotEmpty(response.Executions)
 			s.Equal(id, response.Executions[0].Execution.WorkflowId)
-		}, await.Timeout(10*time.Second))
+		})
 	}
 }
 
@@ -2649,7 +2649,7 @@ func (s *AdvancedVisibilitySuite) Test_BuildIdIndexedOnCompletion_VersionedWorke
 		})
 		s.NoError(err)
 		s.Len(response.Executions, 3)
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 func (s *AdvancedVisibilitySuite) Test_BuildIdIndexedOnReset() {
@@ -2729,7 +2729,7 @@ func (s *AdvancedVisibilitySuite) Test_BuildIdIndexedOnReset() {
 		})
 		s.NoError(err)
 		s.Len(response.Executions, 1)
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 func (s *AdvancedVisibilitySuite) Test_BuildIdIndexedOnRetry() {
@@ -2793,7 +2793,7 @@ func (s *AdvancedVisibilitySuite) Test_BuildIdIndexedOnRetry() {
 		s.NoError(err)
 		// Both runs should be associated with this build ID
 		s.Len(response.Executions, 2)
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 func (s *AdvancedVisibilitySuite) TestWorkerTaskReachability_ByBuildId() {

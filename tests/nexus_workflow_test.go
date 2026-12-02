@@ -3357,7 +3357,7 @@ func (s *NexusWorkflowTestSuite) TestTimeoutCleanupWithBufferedCancellation(chas
 			}
 		}
 		s.True(found)
-	}, await.Timeout(10*time.Second))
+	})
 	cancel := &commandpb.Command{CommandType: enumspb.COMMAND_TYPE_REQUEST_CANCEL_NEXUS_OPERATION, Attributes: &commandpb.Command_RequestCancelNexusOperationCommandAttributes{RequestCancelNexusOperationCommandAttributes: &commandpb.RequestCancelNexusOperationCommandAttributes{ScheduledEventId: id}}}
 	_, err = env.FrontendClient().RespondWorkflowTaskCompleted(ctx, &workflowservice.RespondWorkflowTaskCompletedRequest{TaskToken: held.TaskToken, Identity: "test", Commands: []*commandpb.Command{schedule(time.Minute), cancel}})
 	s.NoError(err)
@@ -3450,7 +3450,7 @@ func (s *NexusWorkflowTestSuite) TestTimeoutCleanupWithLateCallbackAndCancellati
 			}
 		}
 		s.True(found, "the cancellation task must be discarded after its operation is deleted")
-	}, await.Timeout(10*time.Second))
+	})
 	err = s.sendNexusCompletionRequest(ctx, cb.url, nexusrpc.CompleteOperationOptions{Result: testcore.MustToPayload(s.T(), "late"), Header: nexus.Header{commonnexus.CallbackTokenHeader: cb.token}})
 	var handlerErr *nexus.HandlerError
 	s.ErrorAs(err, &handlerErr)

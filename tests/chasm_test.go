@@ -347,7 +347,7 @@ func (s *ChasmSuite) TestPayloadStore_PureTask() {
 		)
 		s.NoError(err)
 		return descResp.State.TotalCount == 0
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 func (s *ChasmSuite) TestListExecutions() {
@@ -1143,7 +1143,7 @@ func (s *ChasmSuite) TestUpdateWithStartExecution_CreateNew_PersistsUpdateNodesA
 		)
 		s.NoError(err)
 		return descResp.State.TotalCount == 1
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 // TestUpdateWithStartExecution_ExistingClosed verifies that UpdateWithStart on a closed execution

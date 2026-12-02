@@ -269,7 +269,7 @@ func (e *sessionMoveEnv) awaitQueuedOn(worker string, taskType enumspb.TaskQueue
 		})
 		require.NoError(t, err)
 		require.Positive(t, response.GetVersionsInfoInternal()[""].GetPhysicalTaskQueueInfo().GetTaskQueueStats().GetApproximateBacklogCount())
-	}, await.Timeout(10*time.Second))
+	})
 }
 
 // awaitUnbound waits until the workflow is not bound to any worker. It reads the cached mutable state: a forced reload
@@ -619,7 +619,7 @@ func TestWorkflowSessionRecoversWhenNewWorkerCrashesMidTask(t *testing.T) {
 				}
 			}
 			return false
-		}, await.Timeout(10*time.Second))
+		})
 		return nil, context.Canceled
 	})
 	require.Error(t, err, "B's late failure response is rejected because its task already timed out")
@@ -790,7 +790,7 @@ func TestWorkflowSessionWorkflowTaskFailureStaysOnWorker(t *testing.T) {
 							}
 						}
 						return false
-					}, await.Timeout(10*time.Second))
+					})
 				}
 				return nil, context.Canceled
 			})

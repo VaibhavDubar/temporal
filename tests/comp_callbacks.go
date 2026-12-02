@@ -323,7 +323,7 @@ func (b *baseExecutionWithCallbacks) baseAwaitCallbackState(
 			c.Fatalf("Callback has forbidden state %s", got)
 		}
 		require.Equal(c, wantState, got)
-	}, await.Timeout(10*time.Second))
+	})
 
 	// Confirm we never saw the callback in one of the error states.
 	require.Equal(
@@ -593,7 +593,7 @@ func (sno *standaloneNexusOperationExecutionType) startAndCompleteEx(
 
 		gotStatus := descResp.GetInfo().GetStatus()
 		require.Equal(c, enumspb.NEXUS_OPERATION_EXECUTION_STATUS_COMPLETED, gotStatus)
-	}, await.Timeout(10*time.Second))
+	})
 
 	return operationID, nil
 }

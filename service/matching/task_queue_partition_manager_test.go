@@ -1224,7 +1224,7 @@ func (s *PartitionManagerTestSuite) TestLogicalBacklogMetrics_AttributedSeriesZe
 	attributedPriority := metrics.MatchingTaskPriorityTag(priorityKey).Value
 	await.RequireTrue(s.T(), func() bool {
 		return latestLogicalBacklogCountsByPriority(capture.Snapshot(), currentVersionTag)[attributedPriority] > 0
-	}, await.Timeout(10*time.Second), await.PollFixed(10*time.Millisecond))
+	}, await.PollFixed(10*time.Millisecond))
 
 	pm.Stop(unloadCauseUnspecified)
 
@@ -1291,7 +1291,7 @@ func (s *PartitionManagerTestSuite) TestLogicalBacklogMetrics_AttributedSeriesZe
 	attributedPriority := metrics.MatchingTaskPriorityTag(priorityKey).Value
 	await.RequireTrue(s.T(), func() bool {
 		return latestLogicalBacklogCountsByPriority(capture.Snapshot(), currentVersionTag)[attributedPriority] > 0
-	}, await.Timeout(10*time.Second), await.PollFixed(10*time.Millisecond))
+	}, await.PollFixed(10*time.Millisecond))
 
 	// Make another build current. A's queue stays loaded but no longer gets any attributed backlog,
 	// so the priority it only had through attribution must be zeroed.

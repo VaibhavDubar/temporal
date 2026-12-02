@@ -228,7 +228,7 @@ func (s *RpoSuite) TestEvictBeforeStart() {
 
 	await.RequireTrue(s.T(), func() bool {
 		return len(r.Members()) == 2
-	}, await.Timeout(10*time.Second))
+	})
 	// We're asserting that host 2 never shows up, so there's no condition to wait for. Give its
 	// labels time to propagate if it (incorrectly) joined.
 	time.Sleep(2 * time.Second) //nolint:forbidigo
@@ -312,7 +312,7 @@ func (s *RpoSuite) TestStopEvictsSelf() {
 	s.NoError(err)
 	await.RequireTrue(s.T(), func() bool {
 		return len(r.Members()) == 3
-	}, await.Timeout(10*time.Second))
+	})
 
 	// Stop host 2 without calling EvictSelf first. Peers should drop it via its self-eviction
 	// gossip, well before failure detection (ping + ping-req + suspect timeouts, >10s) would.

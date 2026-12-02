@@ -23,7 +23,6 @@ import (
 	"go.temporal.io/server/common/payload"
 	"go.temporal.io/server/common/payloads"
 	"go.temporal.io/server/common/rpc"
-	"go.temporal.io/server/common/testing/await"
 	"go.temporal.io/server/common/testing/parallelsuite"
 	"go.temporal.io/server/common/testing/taskpoller"
 	"go.temporal.io/server/service/history/consts"
@@ -601,7 +600,7 @@ CheckHistoryLoopForSignalSent:
 		_, err = externalPoller.PollAndProcessWorkflowTask(testcore.WithDumpHistory)
 		env.Logger.Info("PollAndProcessWorkflowTask", tag.Error(err))
 		s.NoError(err)
-	}, await.Timeout(10*time.Second))
+	})
 
 	s.False(workflowComplete)
 	s.NotNil(signalEvent)

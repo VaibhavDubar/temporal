@@ -708,7 +708,7 @@ func testScheduleTimeSkippingWeekly(
 		require.Equal(at, fastForwardID, timeSkippingInfo.GetFastForwardInfo().GetFastForwardId())
 		require.True(at, timeSkippingInfo.GetFastForwardInfo().GetHasCompleted())
 		require.False(at, timeSkippingInfo.GetCurrentTime().AsTime().Before(now.Add(fastForwardDuration)))
-	}, await.Timeout(10*time.Second))
+	})
 	await.RequireTruef(t, func() bool {
 		return completed.Load() >= 4
 	}, 10*time.Second, pollInterval, "four weekly workflows should finish their one-day user timers")
@@ -1656,7 +1656,7 @@ func (s *ScheduleSuite) TestDeletedScheduleOperations(chasmEnabled bool) {
 			ScheduleId: sid,
 		})
 		s.ErrorAs(descErr, &notFoundErr)
-	}, await.Timeout(10*time.Second))
+	})
 
 	// Update, Patch, and Delete behave differently across CHASM and V1,
 	// so they are not tested here. See TestScheduleUpdateAfterDelete.
@@ -2087,7 +2087,7 @@ func (s *ScheduleSuite) TestBasics(chasmEnabled bool) {
 		})
 		s.NoError(err)
 		s.Empty(listResp.Schedules)
-	}, await.Timeout(10*time.Second), await.PollBackoff(1*time.Second))
+	}, await.PollBackoff(1*time.Second))
 }
 
 func (s *ScheduleSuite) TestInput(chasmEnabled bool) {
@@ -3661,7 +3661,7 @@ func testScheduledWorkflowDoubleReset(s *ScheduleCHASMSuite, enableCHASMCallback
 			}
 		}
 		s.Equal(expectedStartReqID(resetRequestID1), resetStartReqID)
-	}, await.Timeout(10*time.Second))
+	})
 
 	resetRequestID2 := uuid.NewString()
 	resp2, err := env.FrontendClient().ResetWorkflowExecution(ctx, &workflowservice.ResetWorkflowExecutionRequest{
@@ -3691,7 +3691,7 @@ func testScheduledWorkflowDoubleReset(s *ScheduleCHASMSuite, enableCHASMCallback
 			}
 		}
 		s.Equal(expectedStartReqID(resetRequestID2), resetStartReqID)
-	}, await.Timeout(10*time.Second))
+	})
 
 	_, err = env.FrontendClient().SignalWorkflowExecution(ctx, &workflowservice.SignalWorkflowExecutionRequest{
 		Namespace: env.Namespace().String(),
@@ -3822,7 +3822,7 @@ func testScheduledWorkflowResetAndContinueAsNew(s *ScheduleCHASMSuite, resetFirs
 			s.NoError(err)
 			newRunID = desc.GetWorkflowExecutionInfo().GetExecution().GetRunId()
 			s.NotEqual(runID, newRunID)
-		}, await.Timeout(10*time.Second))
+		})
 		return newRunID
 	}
 
@@ -3992,7 +3992,7 @@ func testResetWithAdditionalCallback(s *ScheduleCHASMSuite, enableCHASMCallbacks
 		s.NotEmpty(startRequestID, "no request ID found for WorkflowExecutionStarted")
 		s.NotEqual(startRequestID, attachRequestID,
 			"schedule callback and manually-attached callback must have different request IDs")
-	}, await.Timeout(10*time.Second))
+	})
 
 	_, err = env.FrontendClient().SignalWorkflowExecution(ctx, &workflowservice.SignalWorkflowExecutionRequest{
 		Namespace: env.Namespace().String(),

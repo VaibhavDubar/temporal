@@ -375,7 +375,7 @@ func (s *activityParityTestSuite) TestOperatorMetricsPerActivityParity() {
 			description, err := env.SdkClient().DescribeWorkflowExecution(ctx, run.GetID(), run.GetRunID())
 			t.Require().NoError(err)
 			t.Require().Len(description.GetPendingActivities(), 2)
-		}, await.Timeout(activityDriverTimeout))
+		})
 
 		execution := &commonpb.WorkflowExecution{WorkflowId: run.GetID(), RunId: run.GetRunID()}
 		if sc.event.Type == model.UnpauseType {

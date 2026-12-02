@@ -563,7 +563,7 @@ func (s *FunctionalClustersTestSuite) acceptUpdateAndStartTimer(
 		})
 		require.NoError(t, pollErr)
 		require.Equal(t, enumspb.UPDATE_WORKFLOW_EXECUTION_LIFECYCLE_STAGE_ADMITTED, response.Stage)
-	}, await.Timeout(10*time.Second), await.PollFixed(20*time.Millisecond))
+	}, await.PollFixed(20*time.Millisecond))
 	workflowTask := s.pollBufferedEventsWorkflowTask(ctx, 0, ns, taskQueue)
 	s.Require().Len(workflowTask.Messages, 1)
 	updateRequestMessage := workflowTask.Messages[0]
