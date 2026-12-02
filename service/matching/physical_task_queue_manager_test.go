@@ -245,7 +245,7 @@ func runOneShotPoller(ctx context.Context, t testing.TB, tqm *physicalTaskQueueM
 		out <- task
 		return nil
 	})
-	await.RequireTrue(t, tqm.matcher.HasWaitingPoller, time.Second, time.Millisecond)
+	await.RequireTrue(t, tqm.matcher.HasWaitingPoller, time.Second, await.PollFixed(time.Millisecond))
 	return handle, out
 }
 
