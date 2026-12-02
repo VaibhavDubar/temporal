@@ -24,10 +24,10 @@ func PollFixed(interval time.Duration) Option {
 	return await.PollFixed(interval)
 }
 
-// PositionalPoll converts a positional poll interval into an option: below 100ms
-// the interval is fixed, otherwise it starts a backoff, and zero selects the default.
+// PositionalPoll converts a positional poll interval into an option: a positive
+// interval is fixed, as it was before backoff, and zero selects the default.
 func PositionalPoll(interval time.Duration) Option {
-	if interval > 0 && interval < 100*time.Millisecond {
+	if interval > 0 {
 		return await.PollFixed(interval)
 	}
 	return await.PollBackoff(interval)

@@ -43,13 +43,12 @@ func legacyConfig(timeout, pollInterval time.Duration, timeoutMsg string) config
 	cfg := newConfig()
 	cfg.totalTimeout = timeout
 	cfg.pollInterval = checkPollInterval(pollInterval)
-	switch {
-	case cfg.pollInterval == 0:
+	if cfg.pollInterval == 0 {
 		cfg.pollInterval = envDuration(pollIntervalEnvVar, defaultPollInterval)
-	case cfg.pollInterval < defaultPollInterval:
-		// A short interval is a deliberate choice of fast, steady polling.
+	} else {
+		// A positional interval predates backoff and stays constant: conditions
+		// that act on every attempt depend on how often they are polled.
 		cfg.pollFixed = true
-	default:
 	}
 	cfg.timeoutMsg = timeoutMsg
 	return cfg

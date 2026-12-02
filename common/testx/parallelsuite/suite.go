@@ -171,8 +171,8 @@ func (s *Suite[T]) Await(fn func(T), timeout time.Duration, opts ...await.Option
 }
 
 // Awaitf is like [Await] but includes a format string appended to the failure message.
-// The poll interval is where backoff starts, or a constant interval if it is
-// below 100ms. A zero poll interval selects the default and a negative one panics.
+// The poll interval is constant. A zero poll interval selects the default backoff
+// and a negative one panics.
 func (s *Suite[T]) Awaitf(fn func(T), timeout, interval time.Duration, msg string, args ...any) {
 	t := s.T()
 	await.Requiref(s.Context(), t, func(at *await.T) {
@@ -191,8 +191,8 @@ func (s *Suite[T]) AwaitTrue(fn func() bool, timeout time.Duration, opts ...awai
 }
 
 // AwaitTruef is like [AwaitTrue] but includes a format string appended to the failure message.
-// The poll interval is where backoff starts, or a constant interval if it is
-// below 100ms. A zero poll interval selects the default and a negative one panics.
+// The poll interval is constant. A zero poll interval selects the default backoff
+// and a negative one panics.
 func (s *Suite[T]) AwaitTruef(fn func() bool, timeout, interval time.Duration, msg string, args ...any) {
 	await.RequireTruef(s.T(), fn, timeout, interval, msg, args...)
 }
