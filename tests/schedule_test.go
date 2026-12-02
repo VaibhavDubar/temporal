@@ -598,7 +598,7 @@ func (s *ScheduleCHASMSuite) TestTimeSkippingFastForwardPropagatedToWorkflows() 
 		s.NoError(err)
 		s.True(desc.GetInfo().GetTimeSkippingInfo().GetFastForwardInfo().GetHasCompleted())
 		s.Len(desc.GetInfo().GetRecentActions(), 2)
-	}, awaitTimeout)
+	}, await.Timeout(awaitTimeout))
 	require.Equal(t, int64(2), desc.GetInfo().GetActionCount())
 	targetTime := desc.GetInfo().GetTimeSkippingInfo().GetFastForwardInfo().GetTargetTime().AsTime()
 
@@ -6809,7 +6809,7 @@ func TestScheduleCHASMStartsAfterAPSRetryExhaustion(t *testing.T) {
 					}
 					return false
 				}), "expected the terminal retry-exhaustion log")
-			}, 30*time.Second)
+			}, await.Timeout(30*time.Second))
 			require.GreaterOrEqual(t, rejected.Load(), int32(chasmscheduler.InvokerMaxStartAttempts))
 
 			// The later occurrence must start without a patch/update waking the
@@ -6826,7 +6826,7 @@ func TestScheduleCHASMStartsAfterAPSRetryExhaustion(t *testing.T) {
 				require.NotEmpty(t, response.Info.RecentActions[0].StartWorkflowResult.RunId)
 				require.Equal(t, int32(1), runs.Load())
 				require.GreaterOrEqual(t, countMetric(capture, metrics.ScheduleActionSuccess.Name(), tags), 1)
-			}, 30*time.Second)
+			}, await.Timeout(30*time.Second))
 		})
 	}
 }

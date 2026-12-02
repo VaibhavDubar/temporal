@@ -379,7 +379,7 @@ func (s *AdminBatchRefreshWorkflowTasksTestSuite) TestTdbgRefreshTasksAllNamespa
 			resp, err := env.AdminClient().CountExecutions(s.Context(), &adminservice.CountExecutionsRequest{Namespace: ns, Query: query})
 			s.NoError(err)
 			s.Equal(int64(count), resp.GetCount())
-		}, 20*time.Second, await.PollBackoff(500*time.Millisecond))
+		}, await.Timeout(20*time.Second), await.PollBackoff(500*time.Millisecond))
 	}
 	ns, externalNS := env.Namespace().String(), env.ExternalNamespace().String()
 	startWorkflows(ns, 2)
@@ -406,7 +406,7 @@ func (s *AdminBatchRefreshWorkflowTasksTestSuite) TestTdbgRefreshTasksAllNamespa
 		var stats batcher.BatchOperationStats
 		s.NoError(payload.Decode(resp.GetWorkflowExecutionInfo().GetMemo().GetFields()[batcher.BatchOperationStatsMemo], &stats))
 		s.Equal(batcher.BatchOperationStats{NumSuccess: 4}, stats)
-	}, 60*time.Second, await.PollBackoff(time.Second))
+	}, await.Timeout(60*time.Second), await.PollBackoff(time.Second))
 
 	for _, execution := range executions {
 		state, err := env.AdminClient().DescribeMutableState(s.Context(), execution.request)
