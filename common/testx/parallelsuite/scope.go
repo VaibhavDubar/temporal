@@ -50,7 +50,7 @@ func (s contextScope) Context() context.Context {
 
 // Await retries fn on assertion failure until the timeout or scope cancellation.
 // The scope passed to fn carries the context and assertions for that attempt.
-// Pass [await.Timeout] to set the timeout. Polling backs off from 100ms to 2s. Pass
+// Pass [await.Timeout] to set the timeout; the default is 10s. Polling backs off from 100ms to 2s. Pass
 // [await.PollBackoff] to change where it starts, or [await.PollFixed] for a constant interval.
 func Await(s Scope, fn func(Scope), opts ...await.Option) {
 	tb := s.TB()

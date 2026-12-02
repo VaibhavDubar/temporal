@@ -161,7 +161,7 @@ func (s *Suite[T]) Synctest(fn func(T)) {
 }
 
 // Await calls fn repeatedly until all assertions pass or the timeout is reached.
-// Pass [await.Timeout] to set the timeout. Polling backs off from 100ms to 2s. Pass
+// Pass [await.Timeout] to set the timeout; the default is 10s. Polling backs off from 100ms to 2s. Pass
 // [await.PollBackoff] to change where it starts, or [await.PollFixed] for a constant interval.
 func (s *Suite[T]) Await(fn func(T), opts ...await.Option) {
 	t := s.T()
@@ -183,7 +183,7 @@ func (s *Suite[T]) Awaitf(fn func(T), timeout, interval time.Duration, msg strin
 // AwaitTrue calls fn repeatedly until it returns true or the timeout is reached.
 //
 // Use it for simple local predicates only. Do not use assertions or side effects; use [Await] instead.
-// Pass [await.Timeout] to set the timeout. Polling backs off from 100ms to 2s. Pass
+// Pass [await.Timeout] to set the timeout; the default is 10s. Polling backs off from 100ms to 2s. Pass
 // [await.PollBackoff] to change where it starts, or [await.PollFixed] for a constant interval.
 func (s *Suite[T]) AwaitTrue(fn func() bool, opts ...await.Option) {
 	t := s.T()

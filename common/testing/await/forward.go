@@ -24,6 +24,11 @@ func PollFixed(interval time.Duration) Option {
 	return await.PollFixed(interval)
 }
 
+// Options combines options into one that applies them in order.
+func Options(opts ...Option) Option {
+	return await.Options(opts...)
+}
+
 // Timeout sets how long to keep polling.
 func Timeout(d time.Duration) Option {
 	return await.Timeout(d)

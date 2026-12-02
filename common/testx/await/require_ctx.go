@@ -44,7 +44,7 @@ const postAwaitTimeoutReserve = 10 * time.Second
 
 // Require polls condition until it returns without assertion failures, or
 // until ctx is canceled or the timeout expires (whichever is earliest). Pass
-// [Timeout] to set the timeout; the default is the test context's default timeout.
+// [Timeout] to set the timeout; the default is 10s.
 //
 // Pass the *await.T to require.*/assert.* — failures cause a retry, not a
 // test failure. Use t.Context() inside the callback to honor the timeout.
