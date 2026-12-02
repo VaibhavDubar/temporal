@@ -33,6 +33,12 @@ type Registry struct {
 	completers   atomic.Pointer[[]*completer]
 	completersMu sync.Mutex
 
+	// configured is set once a failpoint or a rule was set, and then stays set.
+	configured atomic.Bool
+	// executed holds the names of the keys that were executed. It is read without a lock, and
+	// only written on the first execution of a name, so no execution contends on it.
+	executed syncMap[string, struct{}]
+
 	// observers is nil without observers; Observe replaces it as a whole, under observersMu.
 	observers   atomic.Pointer[[]*observer]
 	observersMu sync.Mutex
@@ -209,6 +215,7 @@ func (r *Registry) Set(fp *SwitchFailpoint, matcher Matcher) {
 	}
 	r.failpoints[name] = append(regs, registration{matcher: matcher, failpoint: fp})
 	r.mayFire.Store(true)
+	r.configured.Store(true)
 }
 
 // Delete removes the failpoint registered for key and matcher.
@@ -228,4 +235,30 @@ func (r *Registry) Delete(key Switch, matcher Matcher) {
 		r.failpoints[key.name] = regs
 	}
 	r.mayFire.Store(len(r.failpoints) > 0)
+}
+
+// markExecuted records that the key name was executed.
+func (r *Registry) markExecuted(name string) {
+	if _, ok := r.executed.load(name); !ok {
+		r.executed.loadOrStore(name, struct{}{})
+	}
+}
+
+// NeverExecuted returns the declared keys that no Trip call executed on the registry, sorted by
+// name. A key executed under a rule or failpoint of any scope counts, whether it fired or not, and
+// so does an execution that no failpoint or rule applied to.
+func (r *Registry) NeverExecuted() []KeyInfo {
+	var never []KeyInfo
+	for _, k := range Keys() {
+		if _, ok := r.executed.load(k.Name); !ok {
+			never = append(never, k)
+		}
+	}
+	return never
+}
+
+// Configured reports whether a failpoint or a rule was ever set, which tells a harness whether a
+// report of NeverExecuted is worth its readers' attention.
+func (r *Registry) Configured() bool {
+	return r.configured.Load()
 }

@@ -2,6 +2,7 @@ package failpoint
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -24,6 +25,52 @@ type KeyOption func(*keyInfo)
 // and a rule that names it is an error; a failpoint that a test registers still fires it.
 func NoChaos(info *keyInfo) {
 	info.noChaos = true
+}
+
+// KeyClass says whether rules can fire a key by pattern.
+type KeyClass int
+
+const (
+	// KeyClassChaos is the class of a key that a pattern can fire.
+	KeyClassChaos KeyClass = iota
+	// KeyClassNoChaos is the class of a key declared with NoChaos.
+	KeyClassNoChaos
+)
+
+func (c KeyClass) String() string {
+	if c == KeyClassNoChaos {
+		return "NoChaos"
+	}
+	return "Chaos"
+}
+
+// KeyInfo describes a declared key.
+type KeyInfo struct {
+	Name        string
+	Description string
+	Class       KeyClass
+	// Switch is the key itself, for a harness that executes every declared key.
+	Switch Switch
+}
+
+func (k keyInfo) info(name string) KeyInfo {
+	class := KeyClassChaos
+	if k.noChaos {
+		class = KeyClassNoChaos
+	}
+	return KeyInfo{Name: name, Description: k.description, Class: class, Switch: Switch{name: name}}
+}
+
+// Keys returns the keys that were declared so far, sorted by name.
+func Keys() []KeyInfo {
+	keysMu.Lock()
+	defer keysMu.Unlock()
+	keys := make([]KeyInfo, 0, len(declaredKeys))
+	for name, info := range declaredKeys {
+		keys = append(keys, info.info(name))
+	}
+	slices.SortFunc(keys, func(a, b KeyInfo) int { return strings.Compare(a.Name, b.Name) })
+	return keys
 }
 
 // Switch is the key of a failpoint that makes code take an alternate branch. A switch is either on
@@ -86,10 +133,12 @@ func (k Switch) String() string {
 // matches. A failpoint that applies decides, even when it is off. Otherwise the first rule that
 // matches the key and the scope decides; see Registry.SetRules.
 //
-// A nil Registry has no failpoints and no rules.
+// A nil Registry has no failpoints and no rules. A registry records that the key was executed, see
+// Registry.NeverExecuted.
 func (k Switch) Trip(registry *Registry, scope ...ScopeValue) bool {
 	if registry == nil {
 		return false
 	}
+	registry.markExecuted(k.name)
 	return registry.trip(k.name, scope)
 }

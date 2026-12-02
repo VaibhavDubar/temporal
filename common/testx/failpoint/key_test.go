@@ -1,6 +1,8 @@
 package failpoint_test
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"go.temporal.io/testx/failpoint"
@@ -20,6 +22,13 @@ func (s *keySuite) TestKey() {
 	s.Equal("test.switch", testSwitch.String())
 	s.Equal("test key", testSwitch.Description())
 	s.Empty(failpoint.UndeclaredSwitch("test.undeclared").Description())
+}
+
+func (s *keySuite) TestKeys() {
+	keys := failpoint.Keys()
+	s.True(slices.IsSortedFunc(keys, func(a, b failpoint.KeyInfo) int { return strings.Compare(a.Name, b.Name) }))
+	s.Contains(keys, failpoint.KeyInfo{Name: "test.switch", Description: "test key", Class: failpoint.KeyClassChaos, Switch: testSwitch})
+	s.Contains(keys, failpoint.KeyInfo{Name: "test.only", Description: "test key", Class: failpoint.KeyClassNoChaos, Switch: noChaosSwitch})
 }
 
 func (s *keySuite) TestNewSwitchPanics() {

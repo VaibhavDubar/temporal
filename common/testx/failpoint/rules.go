@@ -63,6 +63,9 @@ func (r *Registry) SetRules(seed uint64, rules []Rule) error {
 	r.rulesMu.Lock()
 	defer r.rulesMu.Unlock()
 	prev := r.rules.Load()
+	if len(rules) > 0 {
+		r.configured.Store(true)
+	}
 	if len(rules) == 0 {
 		r.rules.Store(nil)
 		return nil
