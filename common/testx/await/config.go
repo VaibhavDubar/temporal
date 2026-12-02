@@ -18,6 +18,10 @@ const (
 // The timeoutEnvVar environment variable overrides it.
 const defaultTimeout = 10 * time.Second
 
+// defaultAttemptTimeout is how long a single attempt may run. The attemptTimeoutEnvVar
+// environment variable overrides it.
+const defaultAttemptTimeout = 10 * time.Second
+
 // defaultPollInterval is where polling starts when a call does not choose.
 // The pollIntervalEnvVar environment variable overrides it.
 const defaultPollInterval = 100 * time.Millisecond
@@ -44,7 +48,7 @@ func newConfig() config {
 	return config{
 		totalTimeout:   envDuration(timeoutEnvVar, defaultTimeout),
 		pollInterval:   envDuration(pollIntervalEnvVar, defaultPollInterval),
-		attemptTimeout: envDuration(attemptTimeoutEnvVar, 10*time.Second),
+		attemptTimeout: envDuration(attemptTimeoutEnvVar, defaultAttemptTimeout),
 	}
 }
 
