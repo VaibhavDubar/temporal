@@ -36,7 +36,8 @@ const (
 	namespaceCacheWaitTime      = 2 * testcore.NamespaceCacheRefreshInterval
 	namespaceCacheCheckInterval = testcore.NamespaceCacheRefreshInterval / 2
 	replicationWaitTime         = 15 * time.Second
-	replicationCheckInterval    = 500 * time.Millisecond
+	// replicationCheckInterval is polled at a fixed rate: some awaits release a replication task on every attempt.
+	replicationCheckInterval = 500 * time.Millisecond
 
 	testTimeout = 30 * time.Second
 )

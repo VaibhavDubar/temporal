@@ -148,7 +148,7 @@ func (s *FunctionalClustersTestSuite) TestNamespaceFailover_ReplicationStateIsNo
 				resp.ReplicationConfig.State,
 			)
 		}
-	}, replicationWaitTime, await.PollBackoff(replicationCheckInterval))
+	}, replicationWaitTime, await.PollFixed(replicationCheckInterval))
 }
 
 // TestNamespaceFailover_SetActiveClusterOnPassiveReplica covers the self-hosted to cloud migration
@@ -192,7 +192,7 @@ func (s *FunctionalClustersTestSuite) TestNamespaceFailover_SetActiveClusterOnPa
 			protorequire.ProtoEqual(t, before.GetNamespaceInfo(), after.GetNamespaceInfo())
 			protorequire.ProtoEqual(t, before.GetConfig(), after.GetConfig())
 		}
-	}, replicationWaitTime, await.PollBackoff(replicationCheckInterval))
+	}, replicationWaitTime, await.PollFixed(replicationCheckInterval))
 }
 
 // TestNamespaceFailover_BacklogMetricsFollowNamespaceState guards against loaded task queue partitions
@@ -2246,7 +2246,7 @@ func (s *FunctionalClustersTestSuite) TestActivityHeartbeatFailover() {
 		require.NoError(t, payloads.Decode(heartbeatPayload, &heartbeatValue))
 		require.Equal(t, expectedHeartbeatValue, heartbeatValue)
 		require.Equal(t, enumspb.TIMEOUT_TYPE_HEARTBEAT, pendingActivities[0].GetLastFailure().GetTimeoutFailureInfo().GetTimeoutType())
-	}, replicationWaitTime, await.PollBackoff(replicationCheckInterval))
+	}, replicationWaitTime, await.PollFixed(replicationCheckInterval))
 
 	// start worker1
 	worker1.RegisterWorkflow(testWorkflowFn)
