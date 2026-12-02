@@ -124,7 +124,7 @@ func (s *CallbacksSuite) TestHTTPFaultInjection_NexusCallbackRetriesAfterRespons
 		s.Nil(callbackInfo.LastAttemptFailure)
 		s.GreaterOrEqual(callbackInfo.Attempt, int32(2))
 		protorequire.ProtoEqual(s.T(), cb, callbackInfo.Callback)
-	}, 5*time.Second)
+	}, await.Timeout(5*time.Second))
 
 	s.GreaterOrEqual(attempts.Load(), int32(2))
 }
@@ -583,7 +583,7 @@ func (s *CallbacksSuite) TestWorkflowNexusCallbacks_CarriedOver(opts []testcore.
 						descCbs = append(descCbs, callbackInfo.Callback)
 					}
 					protoassert.ProtoElementsMatch(col, cbs, descCbs)
-				}, 2*time.Second)
+				}, await.Timeout(2*time.Second))
 			}
 		})
 	}
@@ -748,7 +748,7 @@ func (s *CallbacksSuite) TestNexusResetWorkflowWithCallback(opts []testcore.Test
 			}
 			protoassert.ProtoElementsMatch(t, cbs, descCbs)
 		},
-		2*time.Second,
+		await.Timeout(2*time.Second),
 	)
 }
 
@@ -889,7 +889,7 @@ func (s *CallbacksSuite) TestSystemCallbackRoutingErrorIsTagged(opts []testcore.
 		return slices.ContainsFunc(logCapture.Snapshot(), func(record testlogger.CapturedLog) bool {
 			return record.Message == routingError
 		})
-	}, 10*time.Second)
+	}, await.Timeout(10*time.Second))
 	logCapture.RequireContains(s.T(), testlogger.CapturedLogPattern{
 		Level:   testlogger.Error,
 		Message: routingError,

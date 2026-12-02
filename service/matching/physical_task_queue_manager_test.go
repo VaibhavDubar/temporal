@@ -491,7 +491,7 @@ func (s *PhysicalTaskQueueManagerTestSuite) TestTQMDoesNotDoFinalUpdateOnOwnersh
 	// capture the resulting write count as our baseline.
 	await.RequireTrue(s.T(), func() bool {
 		return s.tqMgr.getDrainBacklogMgr() == nil
-	}, 5*time.Second, await.PollFixed(20*time.Millisecond))
+	}, await.Timeout(5*time.Second), await.PollFixed(20*time.Millisecond))
 	baseline := tm.getUpdateCount(s.physicalTaskQueueKey)
 
 	// simulate stolen lock

@@ -75,7 +75,7 @@ func (s *NexusStandaloneCallbacksTestSuite) awaitCallbackInfo(
 		cbInfo = cbs[0].GetInfo()
 		require.NotNil(c, cbInfo)
 		require.Equal(c, wantState, cbInfo.GetState())
-	}, 10*time.Second)
+	}, await.Timeout(10*time.Second))
 	return cbInfo
 }
 
